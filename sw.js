@@ -1,5 +1,5 @@
 /* MG BAGS preview - service worker (same-origin only, versioned caches) */
-var VERSION = 'mg-v1';
+var VERSION = 'mg-v2';
 var BASE = self.registration.scope;   // works at any path (repo subpath or domain root)
 var CORE_CACHE = 'mg-core-' + VERSION;
 var IMG_CACHE = 'mg-img-' + VERSION;
@@ -38,6 +38,7 @@ var CORE = [
   "/assets/categories.js?v=2",
   "/assets/bannermarks.js?v=4",
   "/assets/typefilter.js?v=1",
+  "/assets/products.js?v=1",
   "/assets/img/logo-arctic.webp",
   "/assets/img/logo-coolbell.webp",
   "/assets/img/logo-elite.webp",
