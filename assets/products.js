@@ -305,7 +305,7 @@
     tile.setAttribute('data-photos', photos.join('|'));
     var img = document.createElement('img');
     img.src = photos[0];
-    img.alt = p.code;
+    img.alt = (p.code + ' ' + (p.name || '')).trim();
     img.loading = 'lazy';
     tile.appendChild(img);
     if (photos[1]) {
@@ -350,7 +350,7 @@
     tile.href = it.href;
     var img = document.createElement('img');
     img.src = it.photos[0];
-    img.alt = it.code;
+    img.alt = (it.code + ' ' + (it.name || '')).trim();
     img.loading = 'lazy';
     tile.appendChild(img);
     if (it.photos[1]) {
@@ -495,7 +495,6 @@
       ? ('كل موديلات ' + label + ' — اطلب على واتساب بالكود.')
       : 'اختار براند من «تسوق بالبراند».';
     if (label) {
-      document.title = 'MG Bags Egypt — ' + label;
       var crumb = document.querySelector('.phead .eyebrow');
       if (crumb) crumb.textContent = 'Brand';
     }
