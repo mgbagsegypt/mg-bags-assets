@@ -15,3 +15,7 @@ Images should be web-optimised before upload: max ~1600px on the longest side, j
 
 Files are served straight from this repo, for example:
 `https://raw.githubusercontent.com/mgbagsegypt/mg-bags-assets/main/models/BAG-02/01.jpg`
+
+## Site
+
+Published with GitHub Pages at https://mgbagsegypt.github.io/mg-bags-assets/
