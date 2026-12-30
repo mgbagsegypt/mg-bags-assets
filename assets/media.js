@@ -115,10 +115,17 @@
     });
   }
 
+  /* نتيجة فاضية (الـAPI لسه ما شافش الرفع) بتتكاش دقيقتين بس بدل 10 */
+  function ttlOf(tree) {
+    var n = (tree.header || []).length + (tree.gallery || []).length +
+            Object.keys(tree.banners || {}).length + Object.keys(tree.selected || {}).length;
+    return n ? TTL : 2 * 60 * 1000;
+  }
+
   function load() {
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cached = null; }
-    if (cached && cached.at && (Date.now() - cached.at) < TTL && cached.tree) {
+    if (cached && cached.at && cached.tree && (Date.now() - cached.at) < ttlOf(cached.tree)) {
       return Promise.resolve(cached.tree);
     }
     return readTree().then(function (tree) {
@@ -233,7 +240,13 @@
 
       var meta = card.querySelector('.cmeta') || card;
       var row = meta.querySelector('.sws');
-      if (list.length < 2) { if (row && row.parentNode) row.parentNode.removeChild(row); return; }
+      if (list.length < 2) {
+        /* صورة واحدة: صف الدواير بيفضل زي ما هو، بنغيّر صوره بس */
+        if (row) {
+          [].slice.call(row.querySelectorAll('.sw img')).forEach(function (im) { im.src = urlOf(list[0]); });
+        }
+        return;
+      }
       if (!row) {
         row = document.createElement('div');
         row.className = 'sws';
