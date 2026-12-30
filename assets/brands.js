@@ -1,5 +1,8 @@
 /* MG Bags: the brands of the site. `brand` is the folder name under brands/ in the
-   repo, `slug` is the tile id on the home page. The menu opens each brand's own page. */
+   repo, `slug` is the tile id on the home page, `logo` the image in assets/img
+   (leave it out and the tile shows a text wordmark instead). The menu and the
+   «تسوق بالبراند» grid both render from this list, so a new brand folder needs
+   one line here and gets a tile + menu item. */
 window.MG_BRAND_LABELS = {
   'golden-wolf': 'Golden Wolf',
   'rahala': 'Rahala',
@@ -17,23 +20,25 @@ window.MG_BRAND_LABELS = {
   'cat': 'CAT'
 };
 window.MG_BRANDS = [
-  { label: 'Golden Wolf', brand: 'golden-wolf', slug: 'brand-golden-wolf' },
-  { label: 'Rahala', brand: 'rahala', slug: 'brand-rahala' },
+  { label: 'Golden Wolf', brand: 'golden-wolf', slug: 'brand-golden-wolf', logo: 'assets/img/logo-gw.webp', alt: 'GOLDEN WOLF' },
+  { label: 'Rahala', brand: 'rahala', slug: 'brand-rahala', logo: 'assets/img/logo-rahala.webp', alt: 'RAHALA' },
   { label: 'Chantria', brand: 'chantria', slug: 'brand-chantria' },
-  { label: 'Meinali', brand: 'meinali', slug: 'brand-meinali' },
-  { label: 'Arctic Hunter Egypt', brand: 'arctic-hunter-egypt', slug: 'brand-arctic-hunter' },
-  { label: 'PROTECT', brand: 'protect', slug: 'brand-protect' },
-  { label: 'Haven Satchels', brand: 'haven-satchels', slug: 'brand-haven' },
-  { label: 'V Case Special Bags', brand: 'v-case-special-bags', slug: 'brand-v-case' },
-  { label: 'Elite', brand: 'elite', slug: 'brand-elite' },
-  { label: 'LENZ', brand: 'lenz', slug: 'brand-lenz' },
-  { label: 'CoolBell', brand: 'coolbell', slug: 'brand-coolbell' },
-  { label: 'POSO', brand: 'poso', slug: 'brand-poso' },
+  { label: 'Meinali', brand: 'meinali', slug: 'brand-meinali', logo: 'assets/img/logo-meinaili.webp', alt: 'MeiNaiLi' },
+  { label: 'Arctic Hunter Egypt', brand: 'arctic-hunter-egypt', slug: 'brand-arctic-hunter', logo: 'assets/img/logo-arctic.webp', alt: 'Arctic Hunter Egypt' },
+  { label: 'PROTECT', brand: 'protect', slug: 'brand-protect', logo: 'assets/img/logo-protect.webp', alt: 'PROTECT' },
+  { label: 'Haven Satchels', brand: 'haven-satchels', slug: 'brand-haven', logo: 'assets/img/logo-haven.webp', alt: 'Haven Satchels' },
+  { label: 'V Case Special Bags', brand: 'v-case-special-bags', slug: 'brand-v-case', logo: 'assets/img/logo-vcase.webp', alt: 'V Case Special Bags' },
+  { label: 'Elite', brand: 'elite', slug: 'brand-elite', logo: 'assets/img/logo-elite.webp', alt: 'Elite' },
+  { label: 'LENZ', brand: 'lenz', slug: 'brand-lenz', logo: 'assets/img/logo-lenz.webp', alt: 'LENZ' },
+  { label: 'CoolBell', brand: 'coolbell', slug: 'brand-coolbell', logo: 'assets/img/logo-coolbell.webp', alt: 'CoolBell' },
+  { label: 'POSO', brand: 'poso', slug: 'brand-poso', logo: 'assets/img/logo-poso.webp', alt: 'POSO' },
   { label: 'Latin Sheep', brand: 'latin-sheep', slug: 'brand-latin-sheep' },
   { label: 'CAT', brand: 'cat', slug: 'brand-cat' }
 ];
 (function () {
   var brands = window.MG_BRANDS || [];
+
+  /* the brand menu in the header */
   var sub = document.querySelector('#brandsub .sub');
   if (sub && brands.length) {
     while (sub.firstChild) sub.removeChild(sub.firstChild);
@@ -45,6 +50,36 @@ window.MG_BRANDS = [
       sub.appendChild(a);
     });
   }
+
+  /* the «تسوق بالبراند» grid on the home page: one working tile per brand,
+     logo when the brand has one, text wordmark when it does not */
+  function tile(b) {
+    var a = document.createElement('a');
+    a.className = 'bcard rv';
+    if (b.slug) a.id = b.slug;
+    a.setAttribute('href', 'brand.html?brand=' + b.brand);
+    if (b.logo) {
+      var img = document.createElement('img');
+      img.setAttribute('src', b.logo);
+      img.setAttribute('alt', b.alt || b.label);
+      a.appendChild(img);
+    } else {
+      var w = document.createElement('b');
+      w.className = 'wordmark';
+      w.textContent = b.label;
+      a.appendChild(w);
+    }
+    var s = document.createElement('span');
+    s.textContent = b.label;
+    a.appendChild(s);
+    return a;
+  }
+  var grid = document.querySelector('.bgrid');
+  if (grid && brands.length) {
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+    brands.forEach(function (b) { grid.appendChild(tile(b)); });
+  }
+
   /* old links of the form index.html#brand-<slug> still land on the tile */
   function hdrH() { var h = document.getElementById('hdr'); return h ? h.offsetHeight : 0; }
   function jump() {
