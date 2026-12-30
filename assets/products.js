@@ -447,7 +447,18 @@
     }
 
     var statics = [].slice.call(orig.querySelectorAll('.card'));
-    statics.forEach(function (c) { push(staticBrand(c), c); });
+    var shown = {};
+    statics.forEach(function (c) {
+      var a = c.querySelector('a.tile[href]');
+      if (a) shown[a.getAttribute('href')] = 1;
+      push(staticBrand(c), c);
+    });
+    /* models that have their own page but no card in this page's HTML */
+    (window.MG_CATALOG || []).forEach(function (it) {
+      if (shown[it.href]) return;
+      shown[it.href] = 1;
+      push(it.brand, cardStatic(it));
+    });
     list.forEach(function (p) { push(p.brand, cardLive(p)); });
 
     var order = brandOrder(list);
@@ -641,9 +652,17 @@
       if (!t) return;
       var slug = TILE_SLUG[id];
       if (!have[slug]) return;
+      if (t.tagName !== 'A') {
+        var a = document.createElement('a');
+        a.className = t.className;
+        a.id = t.id;
+        a.innerHTML = t.innerHTML;
+        t.parentNode.replaceChild(a, t);
+        t = a;
+      }
       t.classList.remove('soon');
       t.removeAttribute('aria-disabled');
-      if (t.tagName === 'A') t.setAttribute('href', 'brand.html?brand=' + slug);
+      t.setAttribute('href', 'brand.html?brand=' + slug);
     });
   }
 
