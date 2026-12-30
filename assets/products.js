@@ -320,6 +320,7 @@
 
     var brandBox = document.getElementById('brand-products');
     if (brandBox) {
+      brandBox.style.display = '';
       var byBrand = {};
       list.forEach(function (p) { (byBrand[p.brand] = byBrand[p.brand] || []).push(p); });
       Object.keys(byBrand).forEach(function (slug) {
