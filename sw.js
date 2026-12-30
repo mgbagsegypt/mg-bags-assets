@@ -39,7 +39,7 @@ var CORE = [
   "/assets/categories.js?v=2",
   "/assets/bannermarks.js?v=4",
   "/assets/typefilter.js?v=5",
-  "/assets/products.js?v=3",
+  "/assets/products.js?v=4",
   "/assets/catalog.js?v=1",
   "/assets/img/logo-arctic.webp",
   "/assets/img/logo-coolbell.webp",

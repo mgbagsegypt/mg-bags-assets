@@ -448,11 +448,11 @@
 
     var statics = [].slice.call(orig.querySelectorAll('.card'));
     var shown = {};
-    statics.forEach(function (c) {
-      var a = c.querySelector('a.tile[href]');
-      if (a) shown[a.getAttribute('href')] = 1;
-      push(staticBrand(c), c);
+    /* a model already drawn anywhere on this page is not drawn a second time */
+    [].forEach.call(document.querySelectorAll('.card a.tile[href]'), function (a) {
+      shown[a.getAttribute('href')] = 1;
     });
+    statics.forEach(function (c) { push(staticBrand(c), c); });
     /* models that have their own page but no card in this page's HTML */
     (window.MG_CATALOG || []).forEach(function (it) {
       if (shown[it.href]) return;
