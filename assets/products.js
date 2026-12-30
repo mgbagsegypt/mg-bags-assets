@@ -1,16 +1,20 @@
 /* MG Bags: products that come from the GitHub folders themselves.
 
-   A product is one folder inside a brand folder:
-     brands/<brand-slug>/<MODEL-CODE>/01.jpg, 02.jpg, 03.jpg …
-   Optional: brands/<brand-slug>/<MODEL-CODE>/info.json  {"name":"…","category":"…"}
+   One product is one folder inside a category folder inside a brand folder:
+
+     brands/<brand-slug>/<category>/<MODEL-CODE> <اسم الشنطة>/01.jpg, 02.jpg, 03.jpg …
+
+   - the CATEGORY folder name sets the category (Arabic names, spelling variants, or English)
+   - the PRODUCT folder name sets the code (first word, uppercased) and the name (the rest)
+   - optional: info.json next to the photos  {"name":"…","category":"…"}  overrides either one
 
    The list is read from the public GitHub tree API (no token in the browser),
    cached in localStorage for a few minutes, and drawn into:
-     - the shop grid (shop.html, #catalog)
-     - «وصل حديثًا» (index.html, #catalog)
-     - each brand's block under تسوق بالبراند (index.html, #brand-products)
+     - shop.html     — every product, grouped by brand (also the ?type= category views)
+     - index.html    — «وصل حديثًا» and each brand's block under تسوق بالبراند
+     - brand.html    — one brand, every category, grouped by category
 
-   If the API fails or is rate-limited the page keeps its static content and
+   If the API fails or is rate-limited the pages keep their static content and
    nothing is thrown: the site never goes blank because of this script. */
 (function () {
   'use strict';
@@ -22,19 +26,25 @@
   var COMMITS_URL = API + '/commits?path=brands&per_page=15';
   var WA = '201065566466';
   var ORDER_PREFIX = 'عايز أشتري ';
-  var CACHE_KEY = 'mg-products-v1';
+  var CACHE_KEY = 'mg-products-v2';
   var TTL = 10 * 60 * 1000;          /* 10 minutes */
   var MAX_COMMITS = 10;              /* how far back we look for "newest" */
   var IMG = /\.(jpe?g|png|webp|avif)$/i;
-  var TYPES = { laptop: 1, backpack: 1, school: 1, handbag: 1, crossbody: 1 };
-  var TYPE_AR = {
-    'شنط لاب توب': 'laptop', 'لابتوب': 'laptop', 'laptop': 'laptop',
-    'شنط ظهر': 'backpack', 'ظهر': 'backpack', 'backpack': 'backpack',
-    'شنط مدارس': 'school', 'مدرسية': 'school', 'مدارس': 'school', 'school': 'school',
-    'شنط يد': 'handbag', 'يد': 'handbag', 'handbag': 'handbag',
-    'شنط كروس': 'crossbody', 'كروس': 'crossbody', 'crossbody': 'crossbody'
-  };
-  /* brand folder -> the id of that brand's tile on the home page */
+
+  /* the categories, in the order they are shown. `ar` is the folder name we create
+     and the heading on the site; `words` are the Arabic pieces we look for in a
+     folder name, `en` the English slugs. Variants (شنطة/شنط, with or without ال)
+     all match because we only look for the noun. */
+  var CATS = [
+    { key: 'handbag',   ar: 'شنطة يد',      words: ['يد'],        en: ['handbag', 'hand bag', 'tote'] },
+    { key: 'backpack',  ar: 'شنطة ظهر',     words: ['ظهر', 'ضهر'], en: ['backpack', 'back pack'] },
+    { key: 'laptop',    ar: 'شنطة لاب توب', words: ['لاب'],       en: ['laptop'] },
+    { key: 'school',    ar: 'شنطة مدارس',   words: ['مدرس', 'مدارس'], en: ['school'] },
+    { key: 'crossbody', ar: 'شنطة كروس',    words: ['كروس'],      en: ['crossbody', 'cross body'] }
+  ];
+  var CAT_BY_KEY = {};
+  CATS.forEach(function (c) { CAT_BY_KEY[c.key] = c; });
+
   var TILE = {
     'arctic-hunter-egypt': 'brand-arctic-hunter',
     'haven-satchels': 'brand-haven',
@@ -51,9 +61,68 @@
       });
   }
 
-  function keyFromPath(path) {
-    var m = /^brands\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(path || '');
-    return m ? m[1] + '/' + m[2] : '';
+  function qs(name) {
+    try { return (new URLSearchParams(location.search)).get(name) || ''; } catch (e) { return ''; }
+  }
+
+  /* ---- names, codes, categories ----------------------------------------- */
+
+  function norm(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')   /* diacritics + tatweel */
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')            /* أ إ آ ٱ -> ا */
+      .replace(/\u0649/g, '\u064A')                                 /* ى -> ي */
+      .replace(/\u0629/g, '\u0647')                                 /* ة -> ه */
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  /* the category a folder name means, or '' when we cannot tell */
+  function catOf(folder) {
+    var n = norm(folder);
+    if (!n) return '';
+    var i, j, c;
+    for (i = 0; i < CATS.length; i++) {
+      c = CATS[i];
+      for (j = 0; j < c.en.length; j++) if (n.indexOf(c.en[j]) >= 0) return c.key;
+    }
+    for (i = 0; i < CATS.length; i++) {
+      c = CATS[i];
+      for (j = 0; j < c.words.length; j++) if (n.indexOf(c.words[j]) >= 0) return c.key;
+    }
+    return '';
+  }
+
+  function catLabel(key) {
+    var c = CAT_BY_KEY[key];
+    return c ? c.ar : 'منتجات أخرى';
+  }
+
+  /* "2006 شنطة لابتوب لينز رمادي" -> code 2006, name شنطة لابتوب لينز رمادي */
+  function parseFolder(folder) {
+    var parts = String(folder || '').trim().split(/\s+/);
+    var code = (parts.shift() || '').toUpperCase();
+    return { code: code, name: parts.join(' ').trim() };
+  }
+
+  function prettySlug(slug) {
+    return String(slug || '').split('-').map(function (w) {
+      return w ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+    }).join(' ');
+  }
+
+  function brandLabel(slug) {
+    var m = window.MG_BRAND_LABELS || {};
+    if (m[slug]) return m[slug];
+    var tile = document.getElementById(TILE[slug] || ('brand-' + slug));
+    if (tile) {
+      var span = tile.querySelector('span');
+      if (span && span.textContent.trim()) return span.textContent.trim();
+      var img = tile.querySelector('img');
+      if (img && img.alt) return img.alt;
+    }
+    return prettySlug(slug);
   }
 
   function photosOf(name) {
@@ -68,46 +137,60 @@
     return m ? parseInt(m[1], 10) : 9999;
   }
 
-  function prettySlug(slug) {
-    return String(slug || '').split('-').map(function (w) {
-      return w ? w.charAt(0).toUpperCase() + w.slice(1) : w;
-    }).join(' ');
-  }
-
-  function typeOf(raw) {
-    var v = String(raw || '').trim();
-    if (!v) return 'backpack';
-    var low = v.toLowerCase();
-    if (TYPES[low]) return low;
-    return TYPE_AR[v] || TYPE_AR[low] || 'backpack';
-  }
-
   /* ---- read the repo ---------------------------------------------------- */
 
   function readTree() {
     return getJSON(TREE_URL).then(function (data) {
       var tree = (data && data.tree) || [];
-      var byProduct = {};
+      var byDir = {};
       tree.forEach(function (e) {
         if (!e || e.type !== 'blob') return;
-        var m = /^brands\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(e.path || '');
-        if (!m) return;
-        var slug = m[1], code = m[2], file = m[3];
-        var k = slug + '/' + code;
-        var p = byProduct[k];
-        if (!p) { p = byProduct[k] = { brand: slug, code: code, photos: [], hasInfo: false }; }
+        var path = e.path || '';
+        var parts = path.split('/');
+        if (parts[0] !== 'brands' || parts.length < 4) return;
+        var brand = parts[1];
+        var rest = parts.slice(2, -1);            /* folders between the brand and the file */
+        var file = parts[parts.length - 1];
+        if (!rest.length) return;
+
+        var catFolder = '', folder, dir;
+        var guess = catOf(rest[0]);
+        if (rest.length >= 2 && guess) {
+          catFolder = rest[0];
+          folder = rest[1];
+          dir = 'brands/' + brand + '/' + catFolder + '/' + folder;
+        } else {
+          /* no category folder: a product dropped straight in the brand folder.
+             A file sitting in a category folder itself is not a product. */
+          if (guess) return;
+          folder = rest[0];
+          dir = 'brands/' + brand + '/' + folder;
+        }
+        if (path !== dir + '/' + file) return;    /* only files directly inside the product folder */
+
+        var p = byDir[dir];
+        if (!p) {
+          p = byDir[dir] = {
+            brand: brand, dir: dir, catFolder: catFolder, folder: folder,
+            photos: [], hasInfo: false
+          };
+        }
         if (file === 'info.json') { p.hasInfo = true; return; }
         if (photosOf(file)) p.photos.push(file);
       });
+
       var list = [];
-      Object.keys(byProduct).forEach(function (k) {
-        var p = byProduct[k];
-        if (!p.photos.length) return;          /* a folder with no photos is not a product yet */
+      Object.keys(byDir).forEach(function (dir) {
+        var p = byDir[dir];
+        if (!p.photos.length) return;             /* a folder with no photos is not a product yet */
         p.photos.sort(function (a, b) {
           var d = photoOrder(a) - photoOrder(b);
           return d !== 0 ? d : a.localeCompare(b);
         });
-        p.dir = 'brands/' + p.brand + '/' + p.code + '/';
+        var parsed = parseFolder(p.folder);
+        p.code = parsed.code;
+        p.name = parsed.name;
+        p.category = catOf(p.catFolder) || '';
         list.push(p);
       });
       return list;
@@ -118,16 +201,24 @@
   function readInfo(list) {
     var jobs = list.map(function (p) {
       if (!p.hasInfo) return Promise.resolve();
-      return fetch(p.dir + 'info.json', { cache: 'no-store' })
+      return fetch(p.dir + '/info.json', { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (info) {
           if (!info || typeof info !== 'object') return;
           if (typeof info.name === 'string' && info.name.trim()) p.name = info.name.trim();
-          if (info.category) p.category = typeOf(info.category);
+          if (info.category) p.category = catOf(info.category) || p.category;
         })
         .catch(function () {});
     });
-    return Promise.all(jobs).then(function () { return list; });
+    return Promise.all(jobs).then(function () {
+      list.forEach(function (p) {
+        if (!p.category) p.category = 'backpack';
+        if (!p.name) p.name = p.code;
+        p.brandLabel = brandLabel(p.brand);
+        p.catLabel = catLabel(p.category);
+      });
+      return list;
+    });
   }
 
   /* which product was touched by the newest commits — that is "وصل حديثًا" order */
@@ -145,10 +236,10 @@
           getJSON(API + '/commits/' + sha).then(function (detail) {
             var files = (detail && detail.files) || [];
             files.forEach(function (f) {
-              var k = keyFromPath(f.filename);
-              if (!k || rank[k] !== undefined) return;
+              var dir = String(f.filename || '').split('/').slice(0, -1).join('/');
+              if (!dir || rank[dir] !== undefined) return;
               for (var j = 0; j < list.length; j++) {
-                if (list[j].brand + '/' + list[j].code === k) { rank[k] = i; left--; return; }
+                if (list[j].dir === dir) { rank[dir] = i; left--; return; }
               }
             });
             i++; next();
@@ -169,7 +260,7 @@
       .then(readInfo)
       .then(function (list) {
         return readRank(list).then(function (rank) {
-          list.forEach(function (p) { p.rank = rank[p.brand + '/' + p.code]; });
+          list.forEach(function (p) { p.rank = rank[p.dir]; });
           try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
           return list;
         });
@@ -183,15 +274,29 @@
 
   var WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272-.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
 
-  function card(p) {
-    var photos = p.photos.map(function (f) { return p.dir + f; });
-    var code = p.code;
-    var name = p.name || code;
+  function waLink(code) {
+    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(ORDER_PREFIX + code);
+  }
+
+  function waButton(code) {
+    var wa = document.createElement('a');
+    wa.className = 'cwa';
+    wa.href = waLink(code);
+    wa.target = '_blank';
+    wa.rel = 'noopener';
+    wa.innerHTML = WA_SVG + ' اطلب على واتساب';
+    return wa;
+  }
+
+  /* a product that lives only in the repo folders */
+  function cardLive(p) {
+    var photos = p.photos.map(function (f) { return p.dir + '/' + f; });
     var art = document.createElement('article');
     art.className = 'card';
-    art.setAttribute('data-code', code);
+    art.setAttribute('data-code', p.code);
     art.setAttribute('data-type', p.category || 'backpack');
     art.setAttribute('data-brand', p.brand);
+    art.setAttribute('data-cat', p.catLabel || '');
     art.setAttribute('data-live', '1');
 
     var tile = document.createElement('a');
@@ -200,7 +305,7 @@
     tile.setAttribute('data-photos', photos.join('|'));
     var img = document.createElement('img');
     img.src = photos[0];
-    img.alt = code;
+    img.alt = p.code;
     img.loading = 'lazy';
     tile.appendChild(img);
     if (photos[1]) {
@@ -216,30 +321,210 @@
 
     var meta = document.createElement('div');
     meta.className = 'cmeta';
-
     var t = document.createElement('p');
     t.className = 'ctitle';
-    t.textContent = name;
+    t.textContent = p.name || p.code;
     meta.appendChild(t);
-
     var c = document.createElement('p');
     c.className = 'ccode';
     var cs = document.createElement('span');
-    cs.textContent = code;
+    cs.textContent = p.code;
     c.appendChild(cs);
     meta.appendChild(c);
-
-    var wa = document.createElement('a');
-    wa.className = 'cwa';
-    wa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(ORDER_PREFIX + code);
-    wa.target = '_blank';
-    wa.rel = 'noopener';
-    wa.innerHTML = WA_SVG + ' اطلب على واتساب';
-    meta.appendChild(wa);
-
+    meta.appendChild(waButton(p.code));
     art.appendChild(meta);
     return art;
   }
+
+  /* a model that already has its own page (assets/catalog.js) */
+  function cardStatic(it) {
+    var art = document.createElement('article');
+    art.className = 'card';
+    art.setAttribute('data-code', it.code);
+    art.setAttribute('data-type', it.type || 'backpack');
+    art.setAttribute('data-brand', it.brand);
+    art.setAttribute('data-static', '1');
+
+    var tile = document.createElement('a');
+    tile.className = 'tile';
+    tile.href = it.href;
+    var img = document.createElement('img');
+    img.src = it.photos[0];
+    img.alt = it.code;
+    img.loading = 'lazy';
+    tile.appendChild(img);
+    if (it.photos[1]) {
+      var alt = document.createElement('img');
+      alt.className = 'alt';
+      alt.src = it.photos[1];
+      alt.alt = '';
+      alt.setAttribute('aria-hidden', 'true');
+      alt.loading = 'lazy';
+      tile.appendChild(alt);
+    }
+    art.appendChild(tile);
+
+    var meta = document.createElement('div');
+    meta.className = 'cmeta';
+    var t = document.createElement('p');
+    t.className = 'ctitle';
+    t.textContent = it.name || it.code;
+    meta.appendChild(t);
+    var c = document.createElement('p');
+    c.className = 'ccode';
+    var a = document.createElement('a');
+    a.href = it.href;
+    a.textContent = it.code;
+    c.appendChild(a);
+    meta.appendChild(c);
+    meta.appendChild(waButton(it.code));
+    art.appendChild(meta);
+    return art;
+  }
+
+  function newGroup(box, id, label, isArabic) {
+    var g = document.createElement('div');
+    g.className = 'cgroup';
+    if (id) g.id = id;
+    var head = document.createElement('div');
+    head.className = 'cgh';
+    var h3 = document.createElement('h3');
+    if (isArabic) { h3.setAttribute('lang', 'ar'); h3.dir = 'rtl'; }
+    h3.textContent = label;
+    head.appendChild(h3);
+    g.appendChild(head);
+    var grid = document.createElement('div');
+    grid.className = 'grid';
+    g.appendChild(grid);
+    box.appendChild(g);
+    return grid;
+  }
+
+  /* the brands we show, in the site's menu order, then any extra folder alphabetically */
+  function brandOrder(list) {
+    var seen = {}, out = [];
+    (window.MG_BRANDS || []).forEach(function (b) {
+      var s = b.brand;
+      if (!s || seen[s]) return;
+      seen[s] = 1;
+      out.push(s);
+    });
+    var extra = {};
+    list.forEach(function (p) { if (!seen[p.brand]) extra[p.brand] = 1; });
+    (window.MG_CATALOG || []).forEach(function (it) { if (!seen[it.brand]) extra[it.brand] = 1; });
+    Object.keys(extra).sort().forEach(function (s) { out.push(s); });
+    return out;
+  }
+
+  function staticBrand(card) {
+    var b = card.getAttribute('data-brand');
+    if (b) return b;
+    var a = card.querySelector('a.tile[href]') || card.querySelector('a[href]');
+    var href = a ? a.getAttribute('href') : '';
+    var cat = window.MG_CATALOG || [];
+    for (var i = 0; i < cat.length; i++) if (cat[i].href === href) return cat[i].brand;
+    return 'other';
+  }
+
+  /* ---- shop.html: everything, grouped by brand -------------------------- */
+
+  function drawShop(list) {
+    var orig = document.querySelector('#catalog .cgroups');
+    if (!orig) return;
+    var box = document.getElementById('brandview');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'cgroups';
+      box.id = 'brandview';
+      orig.parentNode.insertBefore(box, orig.nextSibling);
+    }
+    while (box.firstChild) box.removeChild(box.firstChild);
+
+    var buckets = {};
+    function push(brand, node) {
+      brand = brand || 'other';
+      (buckets[brand] = buckets[brand] || []).push(node);
+    }
+
+    var statics = [].slice.call(orig.querySelectorAll('.card'));
+    statics.forEach(function (c) { push(staticBrand(c), c); });
+    list.forEach(function (p) { push(p.brand, cardLive(p)); });
+
+    var order = brandOrder(list);
+    var done = {};
+    order.forEach(function (slug) {
+      if (!buckets[slug]) return;
+      done[slug] = 1;
+      var grid = newGroup(box, 'brand-' + slug + '-view', brandLabel(slug));
+      buckets[slug].forEach(function (n) { grid.appendChild(n); });
+    });
+    Object.keys(buckets).forEach(function (slug) {
+      if (done[slug]) return;
+      var grid = newGroup(box, 'brand-' + slug + '-view', brandLabel(slug));
+      buckets[slug].forEach(function (n) { grid.appendChild(n); });
+    });
+
+    orig.style.display = 'none';
+    applyType();
+    wireLightbox();
+  }
+
+  /* ---- brand.html: one brand, grouped by category ----------------------- */
+
+  function drawBrandPage(list) {
+    var box = document.getElementById('brandview');
+    if (!box) return;
+    var slug = qs('brand');
+    var label = slug ? brandLabel(slug) : '';
+
+    var h1 = document.querySelector('.phead h1');
+    var lede = document.querySelector('.phead .lede');
+    if (h1) h1.textContent = label || 'البراند';
+    if (lede) lede.textContent = label
+      ? ('كل موديلات ' + label + ' — اطلب على واتساب بالكود.')
+      : 'اختار براند من «تسوق بالبراند».';
+    if (label) {
+      document.title = 'MG Bags Egypt — ' + label;
+      var crumb = document.querySelector('.phead .eyebrow');
+      if (crumb) crumb.textContent = 'Brand';
+    }
+
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!slug) return;
+
+    var buckets = {};
+    function push(cat, node) {
+      cat = cat || 'other';
+      (buckets[cat] = buckets[cat] || []).push(node);
+    }
+    (window.MG_CATALOG || []).forEach(function (it) {
+      if (it.brand === slug) push(it.type || 'backpack', cardStatic(it));
+    });
+    list.forEach(function (p) {
+      if (p.brand === slug) push(p.category || 'backpack', cardLive(p));
+    });
+
+    var order = CATS.map(function (c) { return c.key; });
+    var any = false;
+    order.concat(['other']).forEach(function (key) {
+      var nodes = buckets[key];
+      if (!nodes || !nodes.length) return;
+      any = true;
+      var grid = newGroup(box, 'cat-' + key, catLabel(key), true);
+      nodes.forEach(function (n) { grid.appendChild(n); });
+    });
+
+    if (!any) {
+      var p = document.createElement('p');
+      p.className = 'lede';
+      p.style.textAlign = 'center';
+      p.textContent = 'لسه مفيش منتجات للبراند ده. تابعنا، بنضيف الجديد أول بأول.';
+      box.appendChild(p);
+    }
+    wireLightbox();
+  }
+
+  /* ---- index.html: «وصل حديثًا» + the brand blocks ----------------------- */
 
   function groupFor(cgroups, slug) {
     var id = slug === 'lenz' ? 'lenz' : (slug === 'protect' ? 'protect' : 'other');
@@ -266,34 +551,7 @@
     return grid;
   }
 
-  function brandLabel(slug) {
-    var tile = document.getElementById(TILE[slug] || ('brand-' + slug));
-    if (tile) {
-      var span = tile.querySelector('span');
-      if (span && span.textContent.trim()) return span.textContent.trim();
-      var img = tile.querySelector('img');
-      if (img && img.alt) return img.alt;
-    }
-    return prettySlug(slug);
-  }
-
-  function applyType() {
-    var t = '';
-    try { t = (new URLSearchParams(location.search)).get('type') || ''; } catch (e) {}
-    if (!TYPES[t]) return;
-    [].forEach.call(document.querySelectorAll('.card[data-live="1"]'), function (c) {
-      c.style.display = c.getAttribute('data-type') === t ? '' : 'none';
-    });
-    [].forEach.call(document.querySelectorAll('.cgroup'), function (g) {
-      var cards = g.querySelectorAll('.card[data-type]');
-      if (!cards.length) return;
-      var any = [].some.call(cards, function (c) { return c.style.display !== 'none'; });
-      if (!any) g.style.display = 'none';
-    });
-  }
-
-  function draw(list) {
-    if (!list || !list.length) return;
+  function drawCatalog(list) {
     list.sort(function (a, b) {
       var ra = a.rank === undefined ? 1e6 : a.rank;
       var rb = b.rank === undefined ? 1e6 : b.rank;
@@ -313,7 +571,7 @@
       Object.keys(per).forEach(function (k) {
         var grid = groupFor(cgroups, k === 'other' ? 'other' : k);
         var frag = document.createDocumentFragment();
-        per[k].slice().reverse().forEach(function (p) { frag.appendChild(card(p)); });
+        per[k].slice().reverse().forEach(function (p) { frag.appendChild(cardLive(p)); });
         grid.insertBefore(frag, grid.firstChild);
       });
     }
@@ -335,7 +593,7 @@
         g.appendChild(head);
         var grid = document.createElement('div');
         grid.className = 'grid';
-        byBrand[slug].forEach(function (p) { grid.appendChild(card(p)); });
+        byBrand[slug].forEach(function (p) { grid.appendChild(cardLive(p)); });
         g.appendChild(grid);
         brandBox.appendChild(g);
       });
@@ -343,6 +601,68 @@
 
     applyType();
     wireLightbox();
+  }
+
+  /* ---- the type filter, on top of whichever view we drew ---------------- */
+
+  var TYPES = { laptop: 1, backpack: 1, school: 1, handbag: 1, crossbody: 1 };
+
+  function applyType() {
+    var t = qs('type');
+    if (!TYPES[t]) return;
+    [].forEach.call(document.querySelectorAll('.card[data-type]'), function (c) {
+      c.style.display = c.getAttribute('data-type') === t ? '' : 'none';
+    });
+    [].forEach.call(document.querySelectorAll('.cgroup'), function (g) {
+      var cards = g.querySelectorAll('.card[data-type]');
+      if (!cards.length) return;
+      var any = [].some.call(cards, function (c) { return c.style.display !== 'none'; });
+      if (!any) g.style.display = 'none';
+    });
+  }
+
+  /* ---- brand tiles: a tile opens that brand's page ---------------------- */
+
+  var TILE_SLUG = {
+    'brand-golden-wolf': 'golden-wolf', 'brand-rahala': 'rahala', 'brand-chantria': 'chantria',
+    'brand-meinali': 'meinali', 'brand-arctic-hunter': 'arctic-hunter-egypt',
+    'brand-protect': 'protect', 'brand-haven': 'haven-satchels',
+    'brand-v-case': 'v-case-special-bags', 'brand-elite': 'elite', 'brand-lenz': 'lenz',
+    'brand-coolbell': 'coolbell', 'brand-poso': 'poso',
+    'brand-latin-sheep': 'latin-sheep', 'brand-cat': 'cat'
+  };
+
+  function wireBrandTiles(list) {
+    var have = {};
+    list.forEach(function (p) { have[p.brand] = 1; });
+    (window.MG_CATALOG || []).forEach(function (it) { have[it.brand] = 1; });
+    Object.keys(TILE_SLUG).forEach(function (id) {
+      var t = document.getElementById(id);
+      if (!t) return;
+      var slug = TILE_SLUG[id];
+      if (!have[slug]) return;
+      t.classList.remove('soon');
+      t.removeAttribute('aria-disabled');
+      if (t.tagName === 'A') t.setAttribute('href', 'brand.html?brand=' + slug);
+    });
+  }
+
+  /* ---- a category that only has folders gets its menu entry ------------- */
+
+  function wireCategories(list) {
+    var sub = document.querySelector('#catsub .sub');
+    if (!sub) return;
+    var have = {};
+    list.forEach(function (p) { have[p.category] = 1; });
+    CATS.forEach(function (c) {
+      if (!have[c.key]) return;
+      if (sub.querySelector('a[href="shop.html?type=' + c.key + '"]')) return;
+      var a = document.createElement('a');
+      a.setAttribute('role', 'menuitem');
+      a.setAttribute('href', 'shop.html?type=' + c.key);
+      a.textContent = c.ar.replace(/^شنطة /, 'شنط ');
+      sub.appendChild(a);
+    });
   }
 
   /* ---- photo lightbox, same look as the model pages --------------------- */
@@ -417,6 +737,19 @@
         document.body.style.overflow = 'hidden';
       }, false);
     });
+  }
+
+  /* ---- boot ------------------------------------------------------------- */
+
+  function draw(list) {
+    if (!list || !list.length) list = [];
+    wireBrandTiles(list);
+    wireCategories(list);
+    if (document.getElementById('brandview')) drawBrandPage(list);
+    else if (document.querySelector('#catalog .cgroups')) {
+      if (/shop\.html$/i.test(location.pathname)) drawShop(list);
+      else drawCatalog(list);
+    }
   }
 
   function boot() {

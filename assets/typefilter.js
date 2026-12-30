@@ -1,9 +1,9 @@
 (function () {
-  var TYPES = { laptop: 1, backpack: 1, school: 1, handbag: 1 };
+  var TYPES = { laptop: 1, backpack: 1, school: 1, handbag: 1, crossbody: 1 };
   var t = '';
   try { t = (new URLSearchParams(location.search)).get('type') || ''; } catch (e) {}
   if (!TYPES[t]) return;
-  var LABEL = { laptop: 'شنط لاب توب', backpack: 'شنط ظهر', school: 'شنط مدارس', handbag: 'شنط يد' };
+  var LABEL = { laptop: 'شنط لاب توب', backpack: 'شنط ظهر', school: 'شنط مدارس', handbag: 'شنط يد', crossbody: 'شنط كروس' };
   if (window.MG_CATEGORIES) window.MG_CATEGORIES.forEach(function (c) { if (c.key && LABEL[c.key]) LABEL[c.key] = c.label; });
   var h1 = document.querySelector('.phead h1');
   if (h1 && LABEL[t]) h1.textContent = LABEL[t];

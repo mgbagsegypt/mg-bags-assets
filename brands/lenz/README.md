@@ -1,12 +1,23 @@
-Brand: LENZ. Put the brand logo here as logo.png and any brand-level images here.
+# LENZ
 
-Products: one folder per model inside this folder, named with the model code, with its photos
-numbered 01.jpg, 02.jpg, 03.jpg … in display order. Example: brands/lenz/2006/01.jpg
-A folder with photos in it appears on the site by itself. Optional info.json next to the photos:
-{"name": "اسم المنتج", "category": "laptop"}
+براند: LENZ. اللوجو هنا باسم `logo.png`.
 
-On the site: index.html#brand-lenz
+جوه الفولدر ده فولدر لكل قسم، وحط فولدر المنتج جوه فولدر القسم اللي يناسبه:
 
-براند: LENZ. اللوجو هنا باسم logo.png، وأي صور على مستوى البراند.
-كل منتج في فولدر جوه الفولدر ده باسم كود الموديل، والصور جواه مرقّمة 01.jpg, 02.jpg … بترتيب العرض.
-أي فولدر فيه صور بيظهر على الموقع لوحده. وملف info.json اختياري للاسم والقسم.
+- `شنطة يد/`
+- `شنطة ظهر/`
+- `شنطة لاب توب/`
+- `شنطة مدارس/`
+- `شنطة كروس/`
+
+اسم فولدر المنتج = كود الموديل بعده اسم الشنطة بالعربي، مثال: `2006 شنطة لابتوب لينز رمادي`
+والصور جوه فولدر المنتج: `01.jpg`, `02.jpg`, `03.jpg` … بترتيب العرض.
+
+المنتج يظهر لوحده على الموقع: في صفحة البراند، وفي «وصل حديثًا»، وفي المتجر، وفي قسمه.
+
+---
+
+English: brand folder for LENZ. Put `logo.png` here. Inside it one folder per category:
+`شنطة يد`, `شنطة ظهر`, `شنطة لاب توب`, `شنطة مدارس`, `شنطة كروس`.
+Inside a category folder, one folder per product named `CODE + Arabic product name`, with photos
+numbered `01.jpg`, `02.jpg` … in display order.

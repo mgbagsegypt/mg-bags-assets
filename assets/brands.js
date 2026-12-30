@@ -1,17 +1,36 @@
-/* MG Bags: brand menu for تسوق بالبراند. Same names and same order as the homepage section. */
+/* MG Bags: the brands of the site. `brand` is the folder name under brands/ in the
+   repo, `slug` is the tile id on the home page. The menu opens each brand's own page. */
+window.MG_BRAND_LABELS = {
+  'golden-wolf': 'Golden Wolf',
+  'rahala': 'Rahala',
+  'chantria': 'Chantria',
+  'meinali': 'Meinali',
+  'arctic-hunter-egypt': 'Arctic Hunter Egypt',
+  'protect': 'PROTECT',
+  'haven-satchels': 'Haven Satchels',
+  'v-case-special-bags': 'V Case Special Bags',
+  'elite': 'Elite',
+  'lenz': 'LENZ',
+  'coolbell': 'CoolBell',
+  'poso': 'POSO',
+  'latin-sheep': 'Latin Sheep',
+  'cat': 'CAT'
+};
 window.MG_BRANDS = [
-  { label: 'Golden Wolf',         slug: 'brand-golden-wolf'   },
-  { label: 'Rahala',              slug: 'brand-rahala'        },
-  { label: 'Chantria',            slug: 'brand-chantria'      },
-  { label: 'Meinali',             slug: 'brand-meinali'       },
-  { label: 'Arctic Hunter Egypt', slug: 'brand-arctic-hunter' },
-  { label: 'PROTECT',             slug: 'brand-protect'       },
-  { label: 'Haven Satchels',      slug: 'brand-haven'         },
-  { label: 'V Case Special Bags', slug: 'brand-v-case'        },
-  { label: 'Elite',               slug: 'brand-elite'         },
-  { label: 'LENZ',                slug: 'brand-lenz'          },
-  { label: 'CoolBell',            slug: 'brand-coolbell'      },
-  { label: 'POSO',                slug: 'brand-poso'          }
+  { label: 'Golden Wolf', brand: 'golden-wolf', slug: 'brand-golden-wolf' },
+  { label: 'Rahala', brand: 'rahala', slug: 'brand-rahala' },
+  { label: 'Chantria', brand: 'chantria', slug: 'brand-chantria' },
+  { label: 'Meinali', brand: 'meinali', slug: 'brand-meinali' },
+  { label: 'Arctic Hunter Egypt', brand: 'arctic-hunter-egypt', slug: 'brand-arctic-hunter' },
+  { label: 'PROTECT', brand: 'protect', slug: 'brand-protect' },
+  { label: 'Haven Satchels', brand: 'haven-satchels', slug: 'brand-haven' },
+  { label: 'V Case Special Bags', brand: 'v-case-special-bags', slug: 'brand-v-case' },
+  { label: 'Elite', brand: 'elite', slug: 'brand-elite' },
+  { label: 'LENZ', brand: 'lenz', slug: 'brand-lenz' },
+  { label: 'CoolBell', brand: 'coolbell', slug: 'brand-coolbell' },
+  { label: 'POSO', brand: 'poso', slug: 'brand-poso' },
+  { label: 'Latin Sheep', brand: 'latin-sheep', slug: 'brand-latin-sheep' },
+  { label: 'CAT', brand: 'cat', slug: 'brand-cat' }
 ];
 (function () {
   var brands = window.MG_BRANDS || [];
@@ -21,11 +40,12 @@ window.MG_BRANDS = [
     brands.forEach(function (b) {
       var a = document.createElement('a');
       a.setAttribute('role', 'menuitem');
-      a.setAttribute('href', 'index.html#' + b.slug);
+      a.setAttribute('href', 'brand.html?brand=' + b.brand);
       a.textContent = b.label;
       sub.appendChild(a);
     });
   }
+  /* old links of the form index.html#brand-<slug> still land on the tile */
   function hdrH() { var h = document.getElementById('hdr'); return h ? h.offsetHeight : 0; }
   function jump() {
     var id = (location.hash || '').replace(/^#/, '');
@@ -40,31 +60,8 @@ window.MG_BRANDS = [
     try { window.scrollTo({ top: y, behavior: 'instant' }); }
     catch (err) { window.scrollTo(0, y); }
   }
-  var moved = false;
-  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
-    window.addEventListener(ev, function () { moved = true; }, { passive: true });
-  });
-  function settle() {
-    if (moved) return;
-    var id = (location.hash || '').replace(/^#/, '');
-    if (!id || id.indexOf('brand-') !== 0) return;
-    var el = document.getElementById(id);
-    if (!el) return;
-    var y = 0, n = el;
-    while (n) { y += n.offsetTop; n = n.offsetParent; }
-    y -= hdrH() + 20;
-    if (y < 0) y = 0;
-    if (Math.abs((window.pageYOffset || 0) - y) > 4) {
-      try { window.scrollTo({ top: y, behavior: 'instant' }); }
-      catch (err) { window.scrollTo(0, y); }
-    }
-  }
-  window.addEventListener('hashchange', function () { jump(); setTimeout(settle, 300); setTimeout(settle, 900); }, false);
-  function boot() {
-    setTimeout(jump, 20);
-    setTimeout(settle, 250); setTimeout(settle, 600); setTimeout(settle, 1200);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(settle, 0); });
-  }
+  function boot() { setTimeout(jump, 20); setTimeout(jump, 400); }
+  window.addEventListener('hashchange', jump, false);
   if (document.readyState === 'complete') boot();
   else window.addEventListener('load', boot, false);
 })();

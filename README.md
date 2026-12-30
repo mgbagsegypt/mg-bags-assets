@@ -1,78 +1,113 @@
-# MG Bags product images
+# MG Bags — صور المنتجات ومجلدات الرفع
 
-Photos and brand files for the MG Bags school bags / kids bags site.
+صور المنتجات والبراندات لموقع MG Bags (شنط مدارس، شنط ظهر، شنط لاب توب، شنط يد).
 
-Live site: https://mgbagsegypt.github.io/mg-bags-assets/
+الموقع المباشر: https://mgbagsegypt.github.io/mg-bags-assets/
 
-The site reads this repo. Upload a product folder with photos inside its brand folder and the
-product shows up on the site by itself: in its brand's block, in «وصل حديثًا» (newest first) and
-in the المتجر (shop) grid. No code changes, no page editing.
+الموقع بيقرا الريبو ده لوحده. انت بس بترفع فولدر المنتج بصوره جوه القسم جوه البراند، والمنتج
+بيظهر على الموقع من غير أي تعديل في الكود.
 
-## The folder layout
+---
+
+## شكل الفولدرات — تلات مستويات
 
 ```
 brands/
-  lenz/
-    README.md          <- one readme per brand
-    2006/              <- one folder per product, named with the model code
-      01.jpg           <- the photos, numbered in the order they should show
-      02.jpg
-      03.jpg
-      info.json        <- optional: name and category
-    BAG-01/
-      01.jpg
+  lenz/                              ← البراند
+    README.md
+    شنطة يد/
+      README.md
+    شنطة ظهر/
+      README.md
+      20014 شنطة ظهر لينز أسود/      ← المنتج
+        01.jpg
+        02.jpg
+        03.jpg
+        README.md
+    شنطة لاب توب/
+      README.md
+      2006 شنطة لابتوب لينز رمادي/
+        01.jpg
+    شنطة مدارس/
+      README.md
+    شنطة كروس/
+      README.md
 ```
 
-Three levels, nothing else:
-
-| Level | What it is | Example |
+| المستوى | إيه هو | مثال |
 | --- | --- | --- |
-| `brands/<brand-slug>/` | One folder per brand. Brand logo goes here as `logo.png`. | `brands/lenz/` |
-| `brands/<brand-slug>/<MODEL-CODE>/` | One folder per product. The folder name is the model code shown on the site. | `brands/lenz/2006/` |
-| photos inside it | `01.jpg`, `02.jpg`, `03.jpg` … in display order | `brands/lenz/2006/01.jpg` |
+| `brands/<البراند>/` | فولدر لكل براند. اللوجو هنا باسم `logo.png`. | `brands/lenz/` |
+| `brands/<البراند>/<القسم>/` | فولدر لكل قسم. **هو اللي بيحدد نوع الشنطة.** | `brands/lenz/شنطة يد/` |
+| `brands/<البراند>/<القسم>/<كود + اسم الشنطة>/` | فولدر المنتج. | `brands/lenz/شنطة يد/LAT-5 شنطة رحالة/` |
+| الصور جوه فولدر المنتج | `01.jpg`, `02.jpg`, `03.jpg` … بترتيب العرض | `…/LAT-5 شنطة رحالة/01.jpg` |
 
-### Image rules
+جوه كل براند فيه الخمس أقسام دي جاهزة (فاضية أو فيها منتجات)، فمش محتاج تعمل فولدرات:
 
-- Web-optimised before upload: max 1600px on the longest side.
-- `jpg`, `webp`, `png` or `avif`. One photo per file.
-- Number them from `01`. The number is the display order (01 is the card photo).
-- Don't rename or renumber a photo once it is on the site.
+`شنطة يد` · `شنطة ظهر` · `شنطة لاب توب` · `شنطة مدارس` · `شنطة كروس`
 
-## Naming a product: name and category
+## اسم فولدر المنتج: الكود + اسم الشنطة
 
-By default the site uses the folder name (the model code) as the product name and puts the bag in
-شنط ظهر (backpack). To give a product a real name and the right category, drop an `info.json`
-inside its folder next to the photos:
+اسم الفولدر = **الكود** (أول كلمة) بعده **اسم الشنطة** بالعربي:
+
+```
+LAT-5 شنطة رحالة
+CAT-7 شنطة ظهر
+2006 شنطة لابتوب لينز رمادي
+```
+
+- **الكود** = أول كلمة في اسم الفولدر. بيظهر على الكارت، وبيتبعت لوحده في رسالة واتساب.
+  الموقع بيحوّله لحروف كابيتال، فـ`lat-5` و`LAT-5` نفس الحاجة.
+- **اسم الشنطة** = باقي اسم الفولدر. هو اللي بيظهر على الكارت.
+- لو حطيت الكود بس من غير اسم، الاسم بيبقى هو الكود.
+
+## القسم: من اسم فولدر القسم
+
+نوع الشنطة بيتحدد من **اسم فولدر القسم** اللي جواه المنتج، مش من اسم المنتج:
+
+| فولدر القسم | نوع الشنطة على الموقع |
+| --- | --- |
+| `شنطة يد` | شنط يد |
+| `شنطة ظهر` | شنط ظهر |
+| `شنطة لاب توب` | شنط لاب توب |
+| `شنطة مدارس` | شنط مدارس |
+| `شنطة كروس` | شنط كروس |
+
+بيتقبل أي طريقة كتابة للقسم: `شنطة يد` أو `شنط يد`، بـ`ال` أو من غيرها، وكذلك الإنجليزي
+(`handbag`, `backpack`, `laptop`, `school`, `crossbody`). يعني `شنط يد` و`Handbag` و`شنطة اليد`
+كلهم قسم شنط يد.
+
+## الصور
+
+- محسّنة للويب: أقصى طول 1600px.
+- `jpg` أو `webp` أو `png` أو `avif`. صورة واحدة في كل ملف.
+- مرقّمة من `01`. الرقم هو ترتيب العرض، و`01` هي صورة الكارت.
+- متغيّرش ترقيم صورة بعد ما نزلت على الموقع.
+- فولدر من غير صور مش بيتحسب منتج لحد ما تحط صور.
+
+## اختياري: `info.json`
+
+مش محتاجه في الحالة العادية. لو عايز تغيّر الاسم أو القسم، حط `info.json` جنب الصور:
 
 ```json
-{
-  "name": "شنطة لابتوب لينز رمادي",
-  "category": "laptop"
-}
+{ "name": "شنطة يد جلد أسود", "category": "handbag" }
 ```
 
-- `name` — what shows on the card. Without it, the card shows the code.
-- `category` — one of `laptop`, `backpack`, `school`, `handbag`, `crossbody`. Without it, `backpack`.
-  Arabic labels work too: `شنط لاب توب`, `شنط ظهر`, `شنط مدارس`, `شنط يد`, `شنط كروس`.
-- Both fields are optional. A folder with photos and no `info.json` is a complete product.
+- `name` — يغيّر الاسم اللي في اسم الفولدر.
+- `category` — يغيّر القسم: `handbag`, `backpack`, `laptop`, `school`, `crossbody`.
 
-The folder name is always the model code, so the WhatsApp button always carries the right code.
-A folder with no photos in it is ignored until photos are added.
+## المنتج بيظهر فين
 
-## What appears on the site
+- **صفحة البراند** (`brand.html?brand=<البراند>`) — كل منتجات البراند، مقسّمة بالقسم.
+- **«وصل حديثًا»** في الرئيسية — الأحدث فوق.
+- **المتجر** (`shop.html`) — كل المنتجات، كل براند في قسم لوحده.
+- **قسمه** (`shop.html?type=handbag` مثلاً) — كل منتجات القسم من كل البراندات، كل براند بعنوانه.
 
-- **وصل حديثًا** (home page): the new products first, newest upload at the top.
-- **The brand's block** under تسوق بالبراند on the home page, under the brand's name.
-- **المتجر** (shop.html): the product joins the grid, and the type filter
-  (شنط ظهر / شنط مدارس / شنط لاب توب / شنط يد) works on it from its category.
+القائمة بتتقرأ من GitHub API وبتتخزن في المتصفح 10 دقايق، فالتحديث ممكن ياخد لحد ~10 دقايق
+بعد الرفع (عمل reload بعدها كفاية). لو GitHub بطيء أو رفض الطلبات، الموقع بيفضل شغال زي ما هو.
 
-The list is read from the public GitHub API and cached in the browser for 10 minutes, so a fresh
-upload can take up to ~10 minutes to appear (a normal reload, or a hard reload, is enough after that).
-If GitHub's API is slow or rate-limited the site keeps showing what it already has; it never breaks.
+## البراندات
 
-## brands/
-
-| Brand | Folder |
+| البراند | الفولدر |
 | --- | --- |
 | Golden Wolf | `brands/golden-wolf/` |
 | Rahala | `brands/rahala/` |
@@ -89,80 +124,101 @@ If GitHub's API is slow or rate-limited the site keeps showing what it already h
 | Latin Sheep | `brands/latin-sheep/` |
 | CAT | `brands/cat/` |
 
-A new brand is a new folder under `brands/`. Its products show up the same way; the brand name is
-taken from the folder name (`latin-sheep` → Latin Sheep) until a brand tile exists for it on the
-home page.
+براند جديد = فولدر جديد جوه `brands/`، وجواه نفس الخمس أقسام. منتجاته تظهر بنفس الطريقة،
+واسم البراند بييجي من اسم الفولدر (`latin-sheep` → Latin Sheep).
 
-## The site files are not upload folders
+## ملفات الموقع — متتحركش
 
-The live website is served by GitHub Pages straight from the repo root. These files are the site
-itself. Don't move, rename or delete them:
+الموقع بيتقدّم من GitHub Pages من جذر الريبو. الملفات دي هي الموقع نفسه:
 
-- `index.html`, `shop.html`, `about.html`, `contact.html`
-- `bag-01.html` … `bag-04.html` and `model-*.html` — one page per model
+- `index.html`, `shop.html`, `brand.html`, `about.html`, `contact.html`
+- `bag-01.html` … `bag-04.html` و `model-*.html` — صفحة لكل موديل
 - `offline.html`, `manifest.webmanifest`, `sw.js`, `robots.txt`, `.nojekyll`
-- `assets/` — CSS, JS, fonts, and the images the pages use today (`assets/img/`)
-- `icons/` — app icons
+- `assets/` — التصميم والسكربتات والخطوط وصور الموقع (`assets/img/`)
+- `icons/` — أيقونات التطبيق
 
-If one of these moves, the page that links to it 404s.
-
-## Direct image URLs
-
-Files are served straight from this repo, for example:
-`https://mgbagsegypt.github.io/mg-bags-assets/brands/lenz/2006/01.jpg`
+لو واحد منهم اتنقل أو اتغير اسمه، الصفحة اللي بتشاور عليه بتضرب 404.
 
 ---
 
-## بالعربي
+# English
 
-صور المنتجات والبراندات لموقع MG Bags.
+Product photos and brand folders for the MG Bags site.
 
-الموقع بيقرأ الريبو ده. ارفع فولدر المنتج بصوره جوه فولدر البراند، والمنتج يظهر لوحده على الموقع:
-في قسم البراند، وفي «وصل حديثًا» (الأحدث الأول)، وفي المتجر.
+Live site: https://mgbagsegypt.github.io/mg-bags-assets/
 
-### شكل الفولدرات
+The site reads this repo by itself. Drop a product folder with its photos inside a category
+folder inside a brand folder and the product appears on the site. No code changes.
+
+## The tree — three levels
 
 ```
-brands/<اسم-البراند>/<كود-الموديل>/01.jpg, 02.jpg, 03.jpg …
+brands/<brand-slug>/<category>/<CODE + product name>/01.jpg, 02.jpg, 03.jpg …
 ```
 
-- `brands/<اسم-البراند>/` — فولدر لكل براند، ولوجو البراند هنا باسم `logo.png`.
-- `brands/<اسم-البراند>/<كود-الموديل>/` — فولدر لكل منتج، واسم الفولدر هو الكود اللي يظهر على الموقع.
-- الصور جوه فولدر المنتج مرقّمة من `01`. الرقم هو ترتيب العرض، و`01` هي صورة الكارت.
-- الصور محسّنة للويب: أقصى طول 1600px، وصيغة `jpg` أو `webp` أو `png` أو `avif`.
+| Level | What it is | Example |
+| --- | --- | --- |
+| `brands/<brand-slug>/` | One folder per brand. Brand logo here as `logo.png`. | `brands/lenz/` |
+| `brands/<brand-slug>/<category>/` | One folder per category. **This sets the bag type.** | `brands/lenz/شنطة يد/` |
+| `brands/<brand-slug>/<category>/<folder>/` | One folder per product. | `brands/lenz/شنطة يد/LAT-5 شنطة رحالة/` |
+| photos inside it | `01.jpg`, `02.jpg`, `03.jpg` … in display order | `…/01.jpg` |
 
-### اسم المنتج والقسم
+Every brand folder already has the five category folders, empty or not:
+`شنطة يد` (handbag), `شنطة ظهر` (backpack), `شنطة لاب توب` (laptop), `شنطة مدارس` (school),
+`شنطة كروس` (crossbody).
 
-من غير أي ملف إضافي، الموقع بياخد اسم الفولدر (الكود) كاسم للمنتج، وبيحطه في «شنط ظهر».
+## The product folder name
 
-لو عايز اسم حقيقي وقسم صح، حط ملف `info.json` جوه فولدر المنتج جنب الصور:
+The folder name is the **code** (first word) followed by the **Arabic product name**:
+
+```
+LAT-5 شنطة رحالة
+CAT-7 شنطة ظهر
+2006 شنطة لابتوب لينز رمادي
+```
+
+- The first word is the code. It is shown on the card and sent on its own in the WhatsApp message.
+  It is uppercased, so `lat-5` and `LAT-5` are the same product.
+- The rest of the folder name is the product name shown on the card.
+- A folder named with the code only uses the code as its name.
+
+## The category comes from the category folder
+
+The bag type comes from the category folder the product sits in, never from the product name.
+`شنطة يد`, `شنط يد`, `شنطة اليد` and `Handbag` all mean the same category, as do the English
+slugs `handbag`, `backpack`, `laptop`, `school`, `crossbody`.
+
+## Images
+
+- Web-optimised: max 1600px on the longest side.
+- `jpg`, `webp`, `png` or `avif`. One photo per file.
+- Number them from `01`. The number is the display order and `01` is the card photo.
+- Don't rename or renumber a photo once it is on the site.
+- A folder with no photos is not a product yet.
+
+## Optional `info.json`
+
+Not needed normally. To override the name or the category, put `info.json` next to the photos:
 
 ```json
-{
-  "name": "شنطة لابتوب لينز رمادي",
-  "category": "laptop"
-}
+{ "name": "شنطة يد جلد أسود", "category": "handbag" }
 ```
 
-- `name` — الاسم اللي يظهر على الكارت. من غيره يظهر الكود.
-- `category` — واحدة من: `laptop`, `backpack`, `school`, `handbag`, `crossbody`
-  (أو بالعربي: `شنط لاب توب`, `شنط ظهر`, `شنط مدارس`, `شنط يد`, `شنط كروس`). من غيرها الافتراضي `backpack`.
-- الاتنين اختياريين. فولدر فيه صور ومن غير `info.json` منتج كامل.
+## Where a product appears
 
-اسم الفولدر دايمًا هو كود الموديل، عشان زرار واتساب يبعت الكود الصح.
-فولدر من غير صور مش بيتحسب منتج لحد ما تحط صور.
+- **Its brand's page** (`brand.html?brand=<slug>`) — everything in that brand, grouped by category.
+- **«وصل حديثًا»** on the home page — newest upload first.
+- **المتجر** (`shop.html`) — every product, grouped by brand.
+- **Its category** (`shop.html?type=handbag`) — every product of that category across all brands,
+  grouped by brand on one page.
 
-### المنتج يظهر فين
+The list is read from the public GitHub API and cached in the browser for 10 minutes, so a fresh
+upload can take up to ~10 minutes to appear. If GitHub's API is slow or rate-limited the site keeps
+showing what it already has; it never breaks.
 
-- **وصل حديثًا** في الرئيسية: الأحدث فوق.
-- **قسم البراند** تحت «تسوق بالبراند» في الرئيسية، باسم البراند.
-- **المتجر**: المنتج يدخل الجريد، وفلتر الأقسام يشتغل عليه حسب الـ category.
+## The site files are not upload folders
 
-القائمة بتتقرأ من GitHub API وبتتخزن في المتصفح 10 دقايق، فالتحديث ممكن ياخد لحد ~10 دقايق
-بعد الرفع. لو GitHub بطيء أو رفض الطلبات، الموقع بيفضل شغال زي ما هو ومش بيبوظ.
-
-### ملاحظات
-
-- ملفات الموقع نفسه (`index.html`, `shop.html`, `model-*.html`, `bag-*.html`, `assets/`, `icons/`)
-  هي الموقع المباشر، ممنوع نقلها أو حذفها.
-- براند جديد = فولدر جديد جوه `brands/`، ومنتجاته تظهر بنفس الطريقة.
+The live website is served by GitHub Pages from the repo root: `index.html`, `shop.html`,
+`brand.html`, `about.html`, `contact.html`, `bag-*.html`, `model-*.html`, `offline.html`,
+`manifest.webmanifest`, `sw.js`, `robots.txt`, `.nojekyll`, `assets/`, `icons/`. Don't move, rename
+or delete them: the page that links to one of them would 404.
