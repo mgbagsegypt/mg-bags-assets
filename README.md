@@ -127,6 +127,53 @@ CAT-7 شنطة ظهر
 براند جديد = فولدر جديد جوه `brands/`، وجواه نفس الخمس أقسام. منتجاته تظهر بنفس الطريقة،
 واسم البراند بييجي من اسم الفولدر (`latin-sheep` → Latin Sheep).
 
+## صور الواجهة — `media/` و `selected/`
+
+دي صور الصفحة الرئيسية اللي مش منتجات: البنر، كروت الأقسام، شريط الصور اللي تحت،
+وموديلات مختارة. كل واحدة ليها فولدر، وبتتقرا من الريبو لوحدها — مش محتاج أي تعديل
+في الكود. القاعدة واحدة: **حطّ الصورة في الفولدر، سمّيها `01.jpg`، استنى ~10 دقايق،
+واعمل reload.**
+
+```
+media/
+  header/                 ← البنر الرئيسي فوق
+    01.jpg
+  banners/                ← كروت الأقسام (بتودّي على shop.html?type=…)
+    شنطة يد/01.jpg
+    شنطة ظهر/01.jpg
+    شنطة لاب توب/01.jpg
+    شنطة مدارس/01.jpg
+    شنطة كروس/01.jpg
+  gallery/                ← شريط الصور اللي تحت خالص قبل الفوتر
+    01.jpg … 05.jpg
+selected/                 ← «موديلات مختارة» (فولدر لوحده في الجذر، مش جوه media)
+  BAG-02/01.jpg 02.jpg 03.jpg
+  CAT-7/01.jpg
+  CAT1-B/01.jpg
+  CAT2-LA/01.jpg
+  LAT-5/01.jpg
+```
+
+| الفولدر | بيتحكم في إيه | المقاس المقترح |
+| --- | --- | --- |
+| `media/header/` | البنر الكبير أول الصفحة الرئيسية | 2000×1125 (16:9) |
+| `media/banners/<القسم>/` | كروت الأقسام اللي بتفتح `shop.html?type=…` | 900×1125 لكارت القسم، 900×1350 لباقي الصور |
+| `media/gallery/` | شريط الصور اللي تحت خالص | 01–03 طولي 2:3، 04 مربع، 05 عريض 16:9 |
+| `selected/<الكود>/` | كارت الموديل في «موديلات مختارة» | 900×900 مربع |
+
+القواعد:
+
+- **الصورة المستخدمة هي الأولى بالترتيب** — أول رقم في اسم الملف، يعني `01.jpg`.
+- **`banners`**: القسم الواحد ممكن يكون له أكتر من كارت، فالصور بتتملى بالترتيب
+  (`01.jpg` أول كارت للقسم، `02.jpg` اللي بعده، وهكذا). لو الصور أقل من الكروت،
+  الكروت الزيادة بتفضل على صورها القديمة. تفاصيل كل قسم في `media/banners/<القسم>/README.md`.
+- **`selected`**: اسم الفولدر = كود الموديل اللي على الكارت. كل صورة = لون، ولو فيه
+  أكتر من صورة بيظهر صف الدواير تحت الكارت بنفس الترتيب، وأول صورة هي الافتراضية.
+- **`gallery`**: الترتيب هو ترتيب الصور في الشريط. تغيّر صورة = نفس الاسم، تزوّد = الرقم اللي بعده.
+- **فولدر فاضي أو الـAPI فشل = الصور القديمة بتفضل زي ما هي.** مفيش صورة مكسورة ولا خانة فاضية،
+  والبنر مش بيبوظ.
+- الكود بيقرا من GitHub API وبيتكاش 10 دقايق، فالتغيير بياخد لحد ~10 دقايق وreload بعده.
+
 ## ملفات الموقع — متتحركش
 
 الموقع بيتقدّم من GitHub Pages من جذر الريبو. الملفات دي هي الموقع نفسه:
@@ -215,6 +262,44 @@ Not needed normally. To override the name or the category, put `info.json` next 
 The list is read from the public GitHub API and cached in the browser for 10 minutes, so a fresh
 upload can take up to ~10 minutes to appear. If GitHub's API is slow or rate-limited the site keeps
 showing what it already has; it never breaks.
+
+## The homepage images — `media/` and `selected/`
+
+These are the home-page images that are not products: the hero banner, the category tiles, the
+photo strip near the footer, and the selected models. Each one has its own folder and is read from
+the repo, so nothing in the code has to change. One rule for all of them: **put the image in the
+folder, name it `01.jpg`, wait ~10 minutes, reload.**
+
+```
+media/
+  header/                 the hero banner at the top
+  banners/<category>/     the category tiles (they open shop.html?type=…)
+  gallery/                the photo strip near the footer
+selected/                 «موديلات مختارة» (its own folder at the root, not inside media)
+  BAG-02/01.jpg 02.jpg 03.jpg
+  CAT-7/01.jpg  CAT1-B/01.jpg  CAT2-LA/01.jpg  LAT-5/01.jpg
+```
+
+| Folder | What it controls | Suggested size |
+| --- | --- | --- |
+| `media/header/` | the hero banner on the home page | 2000×1125 (16:9) |
+| `media/banners/<category>/` | the category tiles that open `shop.html?type=…` | 900×1125 for the category tile, 900×1350 for the rest |
+| `media/gallery/` | the photo strip near the footer | 01–03 portrait 2:3, 04 square, 05 wide 16:9 |
+| `selected/<CODE>/` | that model's card under «موديلات مختارة» | 900×900 square |
+
+- **The image used is the first one in the folder by name**, i.e. `01.jpg`.
+- **`banners`**: a category can have more than one tile, so its photos fill them in order
+  (`01.jpg` for the category's first tile, `02.jpg` for the next, and so on). When a folder has
+  fewer photos than tiles, the extra tiles keep their current image.
+- **`selected`**: the folder name is the model code shown on the card. Each photo is one colourway;
+  with more than one photo the swatch row appears under the card in folder order, first photo
+  default.
+- **`gallery`**: the order of the strip. Swap a photo by using the same name; add one with the next
+  number.
+- **An empty folder, or a failed API call, keeps the current images.** No broken hero, no blank
+  slot.
+- The list comes from the public GitHub API and is cached for 10 minutes, so a change takes up to
+  ~10 minutes plus a reload.
 
 ## The site files are not upload folders
 
