@@ -43,6 +43,16 @@
 
   /* gallery: a thumbnail swaps the main photo; the photo opens the lightbox */
   function lbPhotos(box) {
+    var track = box.querySelector('.pg-track');
+    if (track) {
+      var shots = [].slice.call(track.querySelectorAll('img'));
+      if (shots.length) {
+        return {
+          list: shots.map(function (img) { return img.getAttribute('src'); }),
+          i: pgIndex(box)
+        };
+      }
+    }
     var main = box.querySelector('img[data-main]');
     if (!main) return null;
     var cur = main.getAttribute('src');
@@ -117,17 +127,19 @@
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
-    var t = e.target.closest('.cth button');
+    var t = e.target.closest('.pg-thumbs button, .cth button');
     if (t) {
-      var box = t.closest('.ccard') || t.closest('.mgallery') || t.closest('.pd');
+      var box = t.closest('.mgallery') || t.closest('.ccard') || t.closest('.pd');
       if (box) {
-        var main = box.querySelector('img[data-main]');
-        var zoom = box.querySelector('a.zoom');
-        if (main && t.dataset.src) main.src = t.dataset.src;
-        if (zoom && t.dataset.src) zoom.setAttribute('href', t.dataset.src);
-        [].slice.call(box.querySelectorAll('.cth button')).forEach(function (b) { b.classList.remove('on'); });
-        t.classList.add('on');
-        pdSync(pdBox(t));
+        var shots = pgSlides(box);
+        if (shots.length) {
+          pgGoTo(box, [].slice.call(box.querySelectorAll('.pg-thumbs button')).indexOf(t));
+        } else {
+          var main = box.querySelector('img[data-main]');
+          if (main && t.dataset.src) main.src = t.dataset.src;
+          [].slice.call(box.querySelectorAll('.cth button')).forEach(function (b) { b.classList.remove('on'); });
+          t.classList.add('on');
+        }
       }
       return;
     }
@@ -175,82 +187,161 @@
     lbGo(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  /* inline gallery: arrows, swipe, counter and thumbnail stay in sync on the page itself */
+  /* product page gallery: one photo per slide, swiped with a finger or dragged
+     with the mouse, snapping to the next photo, with the thumbnails underneath
+     and in step with it */
   var pdSwipe = 0, pdTap = 0;
   function pdBox(el) { return el ? (el.closest('.mgallery') || el.closest('.pd')) : null; }
-  function pdSync(box) {
-    if (!box) return null;
-    var pd = box.querySelector('.pdimg');
-    if (!pd) return null;
-    var g = lbPhotos(box);
-    if (!g) return null;
-    var cnt = pd.querySelector('.pcount');
-    var prev = pd.querySelector('.pnav-p'), next = pd.querySelector('.pnav-n');
-    if (cnt) cnt.textContent = (g.i + 1) + ' / ' + g.list.length;
-    if (prev) prev.disabled = g.i === 0;
-    if (next) next.disabled = g.i === g.list.length - 1;
-    [].slice.call(box.querySelectorAll('.cth button[data-src], a.var[data-src]')).forEach(function (b) {
-      b.classList.toggle('on', b.dataset.src === g.list[g.i]);
-    });
-    return g;
+  function pgTrack(box) { return box ? box.querySelector('.pg-track') : null; }
+  function pgSlides(box) {
+    var track = pgTrack(box);
+    return track ? [].slice.call(track.children) : [];
   }
+  function pgIndex(box) {
+    var track = pgTrack(box);
+    if (!track) return 0;
+    var tr = track.getBoundingClientRect(), best = 0, gap = 1e9;
+    pgSlides(box).forEach(function (slide, i) {
+      var d = Math.abs(slide.getBoundingClientRect().left - tr.left);
+      if (d < gap - 0.5) { gap = d; best = i; }
+    });
+    return best;
+  }
+  function pgSync(box) {
+    if (!box) return 0;
+    var at = pgIndex(box);
+    [].slice.call(box.querySelectorAll('.pg-thumbs button')).forEach(function (b, i) {
+      b.classList.toggle('on', i === at);
+      b.setAttribute('aria-current', i === at ? 'true' : 'false');
+    });
+    return at;
+  }
+  function pdSync(box) { return pgSync(box); }
+  function pgGoTo(box, i) {
+    var track = pgTrack(box), slides = pgSlides(box);
+    if (!track || !slides.length) return;
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    var tr = track.getBoundingClientRect(), sr = slides[i].getBoundingClientRect();
+    if (track.scrollTo) track.scrollTo({ left: track.scrollLeft + (sr.left - tr.left), behavior: 'smooth' });
+    else track.scrollLeft = track.scrollLeft + (sr.left - tr.left);
+  }
+  function pdGo(box, d) { if (box) pgGoTo(box, pgIndex(box) + d); }
   function pdSet(box, src) {
-    var main = box.querySelector('img[data-main]');
-    var zoom = box.querySelector('a.zoom');
-    if (main && src) main.setAttribute('src', src);
-    if (zoom && src) zoom.setAttribute('href', src);
-    pdSync(box);
+    var slides = pgSlides(box);
+    for (var i = 0; i < slides.length; i++) {
+      var img = slides[i].querySelector('img');
+      if (img && img.getAttribute('src') === src) { pgGoTo(box, i); return; }
+    }
   }
-  function pdGo(box, d) {
-    var g = lbPhotos(box);
-    if (!g) return;
-    var n = g.i + d;
-    if (n < 0 || n >= g.list.length) return;
-    pdSet(box, g.list[n]);
+
+  /* the brand the gallery belongs to, from the model code on the page */
+  function pgBrand(box) {
+    var el = box.querySelector('.pcode');
+    var code = el ? el.textContent.trim().toUpperCase() : '';
+    var rows = IDX || [];
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i].c).toUpperCase() === code) {
+        var b = (rows[i].b && rows[i].b[0]) || '';
+        if (b) return b.toUpperCase();
+      }
+    }
+    return 'MG BAGS';
   }
-  function pdBuild() {
-    [].slice.call(document.querySelectorAll('.pdimg')).forEach(function (pd) {
-      if (pd.querySelector('.pnav')) { pdSync(pdBox(pd)); return; }
-      var box = pdBox(pd);
-      if (!box) return;
-      var mi = pd.querySelector('img[data-main]');
-      if (mi) mi.setAttribute('draggable', 'false');
-      var b1 = document.createElement('button');
-      b1.className = 'pnav pnav-p'; b1.type = 'button'; b1.setAttribute('aria-label', 'Previous photo');
-      b1.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
-      var b2 = document.createElement('button');
-      b2.className = 'pnav pnav-n'; b2.type = 'button'; b2.setAttribute('aria-label', 'Next photo');
-      b2.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
-      var c = document.createElement('span');
-      c.className = 'pcount';
-      pd.appendChild(b1); pd.appendChild(b2); pd.appendChild(c);
-      b1.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pdGo(box, -1); }, false);
-      b2.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pdGo(box, 1); }, false);
-      var x0 = 0, y0 = 0, t0 = 0;
-      pd.addEventListener('touchstart', function (e) {
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        var p = e.changedTouches[0]; x0 = p.clientX; y0 = p.clientY; t0 = Date.now();
-      }, { passive: true });
-      pd.addEventListener('touchend', function (e) {
-        if (lbx && !lbx.hidden) return;
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        var p = e.changedTouches[0];
-        var dx = p.clientX - x0, dy = p.clientY - y0;
-        if (Date.now() - t0 > 900) return;
-        var moved = Math.abs(dx) >= 10 || Math.abs(dy) >= 10;
-        if (!moved) {
-          /* a tap on the photo enlarges the photo that is showing */
-          pdTap = Date.now();
-          var gal = lbPhotos(box);
-          if (gal && gal.list.length) lbOpen(gal.list, gal.i);
-          return;
-        }
-        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-        pdSwipe = Date.now();
-        pdGo(box, dx < 0 ? 1 : -1);
-      }, { passive: true });
-      pdSync(box);
+
+  function pgBuild(box) {
+    if (!box || box.getAttribute('data-pg') === '1') return;
+    var pd = box.querySelector('.pdimg');
+    var main = pd ? pd.querySelector('img[data-main]') : null;
+    if (!pd || !main) return;
+    var cth = box.querySelector('.cth');
+    var thumbs = cth ? [].slice.call(cth.querySelectorAll('button[data-src]')) : [];
+    var alt = main.getAttribute('alt') || '';
+    var list = [main.getAttribute('src')];
+    thumbs.forEach(function (b) {
+      var src = b.getAttribute('data-src');
+      if (src && list.indexOf(src) < 0) list.push(src);
     });
+    if (list.length < 2) return;
+    box.setAttribute('data-pg', '1');
+
+    var track = document.createElement('div');
+    track.className = 'pg-track';
+    list.forEach(function (src, i) {
+      var slide = document.createElement('a');
+      slide.className = 'pg-slide zoom';
+      slide.href = src;
+      var img = document.createElement('img');
+      img.src = src;
+      img.alt = i ? (alt + ' ' + (i + 1)) : alt;
+      img.loading = i ? 'lazy' : 'eager';
+      img.decoding = 'async';
+      img.setAttribute('draggable', 'false');
+      slide.appendChild(img);
+      track.appendChild(slide);
+    });
+    var zoom = pd.querySelector('a.zoom');
+    if (zoom && zoom.parentNode) zoom.parentNode.removeChild(zoom);
+    else if (main.parentNode) main.parentNode.removeChild(main);
+    pd.appendChild(track);
+
+    /* thumbnails under the photo, the first photo included */
+    var row = document.createElement('div');
+    row.className = 'pg-thumbs';
+    var first = document.createElement('button');
+    first.type = 'button';
+    first.setAttribute('data-src', list[0]);
+    first.setAttribute('aria-label', 'photo 1');
+    var firstImg = document.createElement('img');
+    firstImg.src = list[0];
+    firstImg.alt = '';
+    first.appendChild(firstImg);
+    row.appendChild(first);
+    thumbs.forEach(function (b) { row.appendChild(b); });
+    if (cth && cth.parentNode) cth.parentNode.removeChild(cth);
+    pd.parentNode.insertBefore(row, pd.nextSibling);
+
+    var brand = document.createElement('p');
+    brand.className = 'pg-brand';
+    brand.textContent = pgBrand(box);
+    row.parentNode.insertBefore(brand, row.nextSibling);
+
+    pgSync(box);
+    track.addEventListener('scroll', function () {
+      if (track.pgRaf) return;
+      track.pgRaf = requestAnimationFrame(function () { track.pgRaf = 0; pgSync(box); });
+    }, { passive: true });
+
+    /* a mouse drags the strip; a finger already does it natively */
+    var drag = null;
+    track.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      drag = { x: e.clientX, left: track.scrollLeft, moved: false };
+      track.style.scrollSnapType = 'none';
+      track.classList.add('grabbing');
+    });
+    track.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerType !== 'mouse') return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 4) return;
+      drag.moved = true;
+      e.preventDefault();
+      track.scrollLeft = drag.left - dx;
+    });
+    function endDrag() {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      track.style.scrollSnapType = '';
+      track.classList.remove('grabbing');
+      if (moved) { pdSwipe = Date.now(); pgGoTo(box, pgIndex(box)); }
+    }
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('pointerleave', endDrag);
+  }
+
+  function pdBuild() {
+    [].slice.call(document.querySelectorAll('.mgallery')).forEach(pgBuild);
   }
 
   /* Product cards with more than one photo. The pointer picks the photo by
@@ -359,14 +450,11 @@
 
   /* colour: #COLOUR opens a model page on that colour's full-bag photo */
   function setMain(src, on) {
-    var main = document.querySelector('.pdimg img[data-main]');
-    var zoom = document.querySelector('.pdimg a.zoom');
-    if (main && src) main.src = src;
-    if (zoom && src) zoom.setAttribute('href', src);
     if (on) {
       [].slice.call(document.querySelectorAll('.cth button, a.var')).forEach(function (b) { b.classList.toggle('on', b === on); });
     }
-    pdSync(pdBox(main));
+    var box = document.querySelector('.mgallery[data-pg="1"]');
+    if (box && src) pdSet(box, src);
   }
   function applyColour() {
     var key = (location.hash || '').replace(/^#/, '').toUpperCase();
@@ -396,12 +484,13 @@
     try { history.replaceState(null, '', '#' + v.dataset.color); } catch (err) {}
   }, false);
   window.addEventListener('hashchange', applyColour);
-  applyColour();
-  pdBuild();
+  /* the gallery and the colour hash are wired up after IDX, which names brands */
 
   /* header: categories dropdown + model search */
   var IDX = [{"c": "2006", "t": "شنطة لابتوب لينز رمادي", "b": ["lenz", "لينز"], "u": "model-2006.html"}, {"c": "2007", "t": "شنطة لابتوب لينز أسود", "b": ["lenz", "لينز"], "u": "model-2007.html"}, {"c": "2008", "t": "شنطة لابتوب لينز وردي", "b": ["lenz", "لينز"], "u": "model-2008.html"}, {"c": "2009", "t": "شنطة لابتوب لينز بيج", "b": ["lenz", "لينز"], "u": "model-2009.html"}, {"c": "20010", "t": "شنطة لابتوب لينز أسود", "b": ["lenz", "لينز"], "u": "model-20010.html"}, {"c": "20011", "t": "شنطة لابتوب لينز رمادي", "b": ["lenz", "لينز"], "u": "model-20011.html"}, {"c": "20012", "t": "شنطة لابتوب لينز أسود", "b": ["lenz", "لينز"], "u": "model-20012.html"}, {"c": "20013", "t": "شنطة لابتوب لينز رمادي", "b": ["lenz", "لينز"], "u": "model-20013.html"}, {"c": "20014", "t": "شنطة ظهر لينز أسود", "b": ["lenz", "لينز"], "u": "model-20014.html"}, {"c": "20015", "t": "شنطة ظهر لينز أسود", "b": ["lenz", "لينز"], "u": "model-20015.html"}, {"c": "2000", "t": "شنطة مدرسية لاتين شيب موف", "b": ["latin sheep", "لاتين شيب"], "u": "model-2000.html"}, {"c": "2003", "t": "شنطة ظهر لاتين شيب أسود", "b": ["latin sheep", "لاتين شيب"], "u": "model-2003.html"}, {"c": "3000", "t": "شنطة مدرسية لاتين شيب أخضر فاتح", "b": ["latin sheep", "لاتين شيب"], "u": "model-3000.html"}, {"c": "20015", "t": "شنطة ظهر بروتكت أزرق", "b": ["protect", "بروتكت"], "u": "model-protect-20015.html"}, {"c": "BAG-01", "t": "", "b": ["lenz", "لينز"], "u": "bag-01.html"}, {"c": "BAG-02", "t": "", "b": ["haven", "هيفن"], "u": "bag-02.html"}, {"c": "BAG-03", "t": "", "b": ["bag"], "u": "bag-03.html"}, {"c": "BAG-04", "t": "", "b": ["haven", "هيفن"], "u": "bag-04.html"}];
-  var subs = [].slice.call(document.querySelectorAll('.nav .has-sub'));
+
+  pdBuild();
+  applyColour();  var subs = [].slice.call(document.querySelectorAll('.nav .has-sub'));
   var sbtn = document.getElementById('hsrch');
   var span = document.getElementById('hsearch');
   var hq = document.getElementById('hq');
