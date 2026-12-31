@@ -355,6 +355,7 @@
     var tile = document.createElement('a');
     tile.className = 'tile';
     tile.href = it.href;
+    tile.setAttribute('data-photos', it.photos.join('|'));
     var img = document.createElement('img');
     img.src = it.photos[0];
     img.alt = (it.code + ' ' + (it.name || '')).trim();

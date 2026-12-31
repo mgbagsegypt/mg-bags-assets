@@ -253,17 +253,113 @@
     });
   }
 
-  /* home + shop catalog cards: a mouse hover shows another angle of the same model */
-  function altToggle(e, on) {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
+  /* Product-card photo scrub: map the pointer's horizontal position to a photo. */
+  var cardPhotoStates = new WeakMap();
+  function cardPhotoState(card) {
+    var old = cardPhotoStates.get(card);
+    if (old) return old;
+    var tile = card.querySelector('.tile');
+    if (!tile) return null;
+    var sources = [], sourceKeys = [];
+    function addSource(src) {
+      if (!src) return;
+      var url;
+      try { url = new URL(src, document.baseURI).href; } catch (err) { return; }
+      var key = url.split(/[?#]/)[0];
+      if (sourceKeys.indexOf(key) >= 0) return;
+      sourceKeys.push(key); sources.push(url);
+    }
+    var photos = tile.getAttribute('data-photos') || '';
+    if (photos) photos.split('|').forEach(addSource);
+    var base = tile.querySelector('img:not(.alt)');
+    if (!sources.length && base) addSource(base.currentSrc || base.src || base.getAttribute('src'));
+    [].slice.call(tile.querySelectorAll('img.alt')).forEach(function (img) {
+      addSource(img.currentSrc || img.src || img.getAttribute('src'));
+    });
+    if (sources.length < 2) return null;
+
+    var layers = [].slice.call(tile.querySelectorAll('img.alt'));
+    var state = { tile: tile, sources: sources, layers: [], ready: [], current: 0, desired: 0, inside: false };
+    cardPhotoStates.set(card, state);
+    for (var i = 1; i < sources.length; i++) {
+      var layer = layers[i - 1];
+      if (!layer) {
+        layer = document.createElement('img');
+        layer.className = 'alt';
+        layer.alt = '';
+        layer.setAttribute('aria-hidden', 'true');
+        tile.appendChild(layer);
+      }
+      layer.classList.add('alt');
+      layer.classList.remove('on');
+      layer.loading = 'eager';
+      layer.decoding = 'async';
+      (function (photoIndex, photoLayer) {
+        function markReady() {
+          if (!photoLayer.naturalWidth) return;
+          var decoded;
+          try { decoded = photoLayer.decode ? photoLayer.decode() : Promise.resolve(); }
+          catch (err) { decoded = Promise.resolve(); }
+          decoded.then(function () {
+            if (!photoLayer.naturalWidth) return;
+            state.ready[photoIndex] = true;
+            if (state.inside && state.desired === photoIndex) showCardPhoto(state, photoIndex);
+          }, function () {
+            if (!photoLayer.complete || !photoLayer.naturalWidth) return;
+            state.ready[photoIndex] = true;
+            if (state.inside && state.desired === photoIndex) showCardPhoto(state, photoIndex);
+          });
+        }
+        photoLayer.onload = markReady;
+        if (photoLayer.getAttribute('src') !== sources[photoIndex]) photoLayer.src = sources[photoIndex];
+        if (photoLayer.complete && photoLayer.naturalWidth) markReady();
+      })(i, layer);
+      state.layers[i - 1] = layer;
+    }
+    return state;
+  }
+  function showCardPhoto(state, index) {
+    if (index === state.current) return;
+    if (index > 0) {
+      var next = state.layers[index - 1];
+      if (!next || !next.complete || !next.naturalWidth) return;
+    }
+    if (state.current > 0) state.layers[state.current - 1].classList.remove('on');
+    if (index > 0) state.layers[index - 1].classList.add('on');
+    state.current = index;
+  }
+  function scrubCard(e) {
+    if (e.pointerType !== 'mouse') return;
     var card = e.target.closest && e.target.closest('.card');
     if (!card) return;
-    if (e.relatedTarget && card.contains(e.relatedTarget)) return;
-    var alt = card.querySelector('.tile .alt');
-    if (alt) alt.classList[on ? 'add' : 'remove']('on');
+    var tile = e.target.closest('.tile');
+    if (!tile || !card.contains(tile)) return;
+    var state = cardPhotoState(card);
+    if (!state) return;
+    state.inside = true;
+    var rect = state.tile.getBoundingClientRect();
+    if (!rect.width) return;
+    var position = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    state.desired = Math.min(state.sources.length - 1, Math.floor(position * state.sources.length));
+    if (state.desired === 0) showCardPhoto(state, 0);
+    else showCardPhoto(state, state.desired);
   }
-  document.addEventListener('pointerover', function (e) { altToggle(e, true); }, true);
-  document.addEventListener('pointerout', function (e) { altToggle(e, false); }, true);
+  document.addEventListener('pointerover', function (e) {
+    var card = e.target.closest && e.target.closest('.card');
+    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
+    scrubCard(e);
+  }, true);
+  document.addEventListener('pointermove', scrubCard, true);
+  document.addEventListener('pointerout', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var card = e.target.closest && e.target.closest('.card');
+    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
+    var state = cardPhotoStates.get(card);
+    if (!state) return;
+    state.inside = false;
+    state.desired = 0;
+    showCardPhoto(state, 0);
+  }, true);
 
   /* colour: #COLOUR opens a model page on that colour's full-bag photo */
   function setMain(src, on) {
