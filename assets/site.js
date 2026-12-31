@@ -279,7 +279,7 @@
     if (sources.length < 2) return null;
 
     var layers = [].slice.call(tile.querySelectorAll('img.alt'));
-    var state = { tile: tile, sources: sources, layers: [], ready: [], current: 0, desired: 0, inside: false };
+    var state = { tile: tile, sources: sources, layers: [], ready: [], current: 0, desired: 0, inside: false, gesture: null, suppressNextClick: false };
     cardPhotoStates.set(card, state);
     for (var i = 1; i < sources.length; i++) {
       var layer = layers[i - 1];
@@ -328,21 +328,23 @@
     if (index > 0) state.layers[index - 1].classList.add('on');
     state.current = index;
   }
+  function scrubCardPosition(state, clientX) {
+    if (!state) return;
+    state.inside = true;
+    var rect = state.tile.getBoundingClientRect();
+    if (!rect.width) return;
+    var position = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    state.desired = Math.min(state.sources.length - 1, Math.floor(position * state.sources.length));
+    if (state.desired === 0) showCardPhoto(state, 0);
+    else showCardPhoto(state, state.desired);
+  }
   function scrubCard(e) {
     if (e.pointerType !== 'mouse') return;
     var card = e.target.closest && e.target.closest('.card');
     if (!card) return;
     var tile = e.target.closest('.tile');
     if (!tile || !card.contains(tile)) return;
-    var state = cardPhotoState(card);
-    if (!state) return;
-    state.inside = true;
-    var rect = state.tile.getBoundingClientRect();
-    if (!rect.width) return;
-    var position = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    state.desired = Math.min(state.sources.length - 1, Math.floor(position * state.sources.length));
-    if (state.desired === 0) showCardPhoto(state, 0);
-    else showCardPhoto(state, state.desired);
+    scrubCardPosition(cardPhotoState(card), e.clientX);
   }
   document.addEventListener('pointerover', function (e) {
     var card = e.target.closest && e.target.closest('.card');
@@ -359,6 +361,54 @@
     state.inside = false;
     state.desired = 0;
     showCardPhoto(state, 0);
+  }, true);
+
+  /* Touch and pen scrub without taking over normal vertical page scrolling. */
+  var activeCardPointer = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    var card = e.target.closest && e.target.closest('.card');
+    var tile = e.target.closest && e.target.closest('.tile');
+    if (!card || !tile || !card.contains(tile)) return;
+    var state = cardPhotoState(card);
+    if (!state) return;
+    state.gesture = { id: e.pointerId, startX: e.clientX, startY: e.clientY, axis: null, scrubbed: false };
+    activeCardPointer = { state: state, pointerId: e.pointerId };
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if ((e.pointerType !== 'touch' && e.pointerType !== 'pen') || !activeCardPointer) return;
+    var state = activeCardPointer.state;
+    var gesture = state.gesture;
+    if (!gesture || gesture.id !== e.pointerId || activeCardPointer.pointerId !== e.pointerId) return;
+    var dx = e.clientX - gesture.startX;
+    var dy = e.clientY - gesture.startY;
+    if (!gesture.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      state.suppressNextClick = true;
+      window.setTimeout(function () { state.suppressNextClick = false; }, 1000);
+    }
+    if (gesture.axis === 'x') {
+      gesture.scrubbed = true;
+      scrubCardPosition(state, e.clientX);
+    }
+  }, true);
+  function endCardPointer(e) {
+    if (!activeCardPointer || activeCardPointer.pointerId !== e.pointerId) return;
+    activeCardPointer.state.gesture = null;
+    activeCardPointer = null;
+  }
+  document.addEventListener('pointerup', endCardPointer, true);
+  document.addEventListener('pointercancel', endCardPointer, true);
+  document.addEventListener('click', function (e) {
+    var card = e.target.closest && e.target.closest('.card');
+    var tile = e.target.closest && e.target.closest('.tile');
+    if (!card || !tile || !card.contains(tile)) return;
+    var state = cardPhotoStates.get(card);
+    if (!state || !state.suppressNextClick) return;
+    state.suppressNextClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
   }, true);
 
   /* colour: #COLOUR opens a model page on that colour's full-bag photo */

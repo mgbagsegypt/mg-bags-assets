@@ -754,6 +754,8 @@
       if (a.getAttribute('data-lb') === '1') return;
       a.setAttribute('data-lb', '1');
       a.addEventListener('click', function (e) {
+        var href = a.getAttribute('href') || '';
+        if ((e.pointerType === 'touch' || e.pointerType === 'pen') && /\.html(?:[?#]|$)/i.test(href)) return;
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
         var list = (a.getAttribute('data-photos') || '').split('|').filter(Boolean);
         if (!list.length) return;

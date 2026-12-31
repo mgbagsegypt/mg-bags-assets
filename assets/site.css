@@ -356,6 +356,8 @@ body.mnav .burger i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
 @media (max-width:900px){ .mth button img{width:56px;height:56px} }
 
 /* ---------------- v6: second-angle hover on the home catalog cards ---------------- */
+/* Only multi-photo cards take horizontal touch gestures; vertical page panning stays native. */
+.card .tile:has(img.alt){touch-action:pan-y}
 .card .tile .alt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s var(--ease)}
 .card .tile .alt.on{opacity:1}
 
