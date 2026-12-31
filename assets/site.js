@@ -253,7 +253,7 @@
     });
   }
 
-  /* Product-card photo scrub: map the pointer's horizontal position to a photo. */
+  /* Product-card photo scrub: slide a reversed photo strip under the pointer. */
   var cardPhotoStates = new WeakMap();
   function cardPhotoState(card) {
     var old = cardPhotoStates.get(card);
@@ -279,8 +279,15 @@
     if (sources.length < 2) return null;
 
     var layers = [].slice.call(tile.querySelectorAll('img.alt'));
-    var state = { tile: tile, sources: sources, layers: [], ready: [], current: 0, desired: 0, inside: false, gesture: null, suppressNextClick: false };
+    var state = { tile: tile, sources: sources, layers: [], photoNodes: [], strip: null, ready: [], current: 0, desiredProgress: 0, inside: false, gesture: null, suppressNextClick: false };
     cardPhotoStates.set(card, state);
+    var photoNodes = [];
+    if (!base) {
+      base = document.createElement('img');
+      base.alt = '';
+      tile.appendChild(base);
+    }
+    photoNodes[0] = base;
     for (var i = 1; i < sources.length; i++) {
       var layer = layers[i - 1];
       if (!layer) {
@@ -288,45 +295,61 @@
         layer.className = 'alt';
         layer.alt = '';
         layer.setAttribute('aria-hidden', 'true');
-        tile.appendChild(layer);
       }
       layer.classList.add('alt');
-      layer.classList.remove('on');
-      layer.loading = 'eager';
-      layer.decoding = 'async';
-      (function (photoIndex, photoLayer) {
-        function markReady() {
-          if (!photoLayer.naturalWidth) return;
-          var decoded;
-          try { decoded = photoLayer.decode ? photoLayer.decode() : Promise.resolve(); }
-          catch (err) { decoded = Promise.resolve(); }
-          decoded.then(function () {
-            if (!photoLayer.naturalWidth) return;
-            state.ready[photoIndex] = true;
-            if (state.inside && state.desired === photoIndex) showCardPhoto(state, photoIndex);
-          }, function () {
-            if (!photoLayer.complete || !photoLayer.naturalWidth) return;
-            state.ready[photoIndex] = true;
-            if (state.inside && state.desired === photoIndex) showCardPhoto(state, photoIndex);
-          });
-        }
-        photoLayer.onload = markReady;
-        if (photoLayer.getAttribute('src') !== sources[photoIndex]) photoLayer.src = sources[photoIndex];
-        if (photoLayer.complete && photoLayer.naturalWidth) markReady();
-      })(i, layer);
       state.layers[i - 1] = layer;
+      photoNodes[i] = layer;
     }
+
+    var strip = document.createElement('div');
+    strip.className = 'scrub-strip';
+    strip.style.width = (sources.length * 100) + '%';
+    strip.style.transform = 'translate3d(-' + (((sources.length - 1) / sources.length) * 100) + '%, 0, 0)';
+    photoNodes.forEach(function (img, photoIndex) {
+      img.style.setProperty('--scrub-photo-width', (100 / sources.length) + '%');
+      strip.appendChild(img);
+    });
+    tile.appendChild(strip);
+    state.strip = strip;
+    state.photoNodes = photoNodes;
+
+    function markReady(photoIndex, photoLayer) {
+      if (!photoLayer.naturalWidth) return;
+      var decoded;
+      try { decoded = photoLayer.decode ? photoLayer.decode() : Promise.resolve(); }
+      catch (err) { decoded = Promise.resolve(); }
+      Promise.resolve(decoded).then(function () {
+        if (!photoLayer.naturalWidth) return;
+        state.ready[photoIndex] = true;
+        if (state.inside) setCardStripProgress(state, state.desiredProgress, state.settling);
+      }, function () {
+        if (!photoLayer.complete || !photoLayer.naturalWidth) return;
+        state.ready[photoIndex] = true;
+        if (state.inside) setCardStripProgress(state, state.desiredProgress, state.settling);
+      });
+    }
+    photoNodes.forEach(function (photoLayer, photoIndex) {
+      photoLayer.loading = 'eager';
+      photoLayer.decoding = 'async';
+      photoLayer.addEventListener('load', function () { markReady(photoIndex, photoLayer); });
+      if (photoLayer.getAttribute('src') !== sources[photoIndex]) photoLayer.src = sources[photoIndex];
+      if (photoLayer.complete && photoLayer.naturalWidth) markReady(photoIndex, photoLayer);
+    });
     return state;
   }
-  function showCardPhoto(state, index) {
-    if (index === state.current) return;
-    if (index > 0) {
-      var next = state.layers[index - 1];
-      if (!next || !next.complete || !next.naturalWidth) return;
-    }
-    if (state.current > 0) state.layers[state.current - 1].classList.remove('on');
-    if (index > 0) state.layers[index - 1].classList.add('on');
-    state.current = index;
+  function setCardStripProgress(state, progress, settling) {
+    if (!state || !state.strip) return;
+    var max = state.sources.length - 1;
+    progress = Math.max(0, Math.min(max, progress));
+    state.desiredProgress = progress;
+    state.settling = !!settling;
+    var first = Math.floor(progress);
+    var second = Math.ceil(progress);
+    if (!state.ready[first] || !state.ready[second]) return;
+    state.current = Math.round(progress);
+    state.strip.classList.toggle('settling', !!settling);
+    var offsetPercent = ((max - progress) / state.sources.length) * 100;
+    state.strip.style.transform = 'translate3d(-' + offsetPercent + '%, 0, 0)';
   }
   function scrubCardPosition(state, clientX) {
     if (!state) return;
@@ -334,9 +357,7 @@
     var rect = state.tile.getBoundingClientRect();
     if (!rect.width) return;
     var position = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    state.desired = Math.min(state.sources.length - 1, Math.floor(position * state.sources.length));
-    if (state.desired === 0) showCardPhoto(state, 0);
-    else showCardPhoto(state, state.desired);
+    setCardStripProgress(state, position * (state.sources.length - 1), false);
   }
   function scrubCard(e) {
     if (e.pointerType !== 'mouse') return;
@@ -359,8 +380,8 @@
     var state = cardPhotoStates.get(card);
     if (!state) return;
     state.inside = false;
-    state.desired = 0;
-    showCardPhoto(state, 0);
+    state.settling = false;
+    setCardStripProgress(state, 0, false);
   }, true);
 
   /* Touch and pen scrub without taking over normal vertical page scrolling. */
@@ -372,7 +393,10 @@
     if (!card || !tile || !card.contains(tile)) return;
     var state = cardPhotoState(card);
     if (!state) return;
-    state.gesture = { id: e.pointerId, startX: e.clientX, startY: e.clientY, axis: null, scrubbed: false };
+    state.gesture = { id: e.pointerId, startX: e.clientX, startY: e.clientY, startProgress: state.current, axis: null, scrubbed: false };
+    state.inside = true;
+    state.settling = false;
+    state.strip.classList.remove('settling');
     activeCardPointer = { state: state, pointerId: e.pointerId };
   }, true);
   document.addEventListener('pointermove', function (e) {
@@ -390,12 +414,18 @@
     }
     if (gesture.axis === 'x') {
       gesture.scrubbed = true;
-      scrubCardPosition(state, e.clientX);
+      var rect = state.tile.getBoundingClientRect();
+      if (rect.width) setCardStripProgress(state, gesture.startProgress + (dx / rect.width) * (state.sources.length - 1), false);
     }
   }, true);
   function endCardPointer(e) {
     if (!activeCardPointer || activeCardPointer.pointerId !== e.pointerId) return;
-    activeCardPointer.state.gesture = null;
+    var state = activeCardPointer.state;
+    var gesture = state.gesture;
+    if (e.type === 'pointerup' && gesture && gesture.axis === 'x') {
+      setCardStripProgress(state, Math.round(state.desiredProgress), true);
+    }
+    state.gesture = null;
     activeCardPointer = null;
   }
   document.addEventListener('pointerup', endCardPointer, true);
