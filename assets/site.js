@@ -297,16 +297,16 @@
     if (gallery) return gallery;
     var sources = cardPhotoList(tile);
     if (sources.length < 2) return null;
-    /* drop the extra photo an earlier version put next to the first one */
-    [].slice.call(tile.querySelectorAll('img.alt')).forEach(function (img) {
-      if (img.parentNode) img.parentNode.removeChild(img);
+    /* the images already in the card become the first photos of the strip */
+    var existing = [].slice.call(tile.children).filter(function (el) {
+      return el.tagName === 'IMG';
     });
-    var first = tile.querySelector('img');
     var track = document.createElement('div');
     track.className = 'tile-track';
     sources.forEach(function (src, i) {
-      var img = (i === 0 && first) ? first : document.createElement('img');
-      if (img !== first) {
+      var img = existing[i];
+      if (!img) {
+        img = document.createElement('img');
         img.alt = '';
         img.setAttribute('aria-hidden', 'true');
         img.loading = 'lazy';
@@ -314,6 +314,9 @@
         img.src = src;
       }
       track.appendChild(img);
+    });
+    existing.forEach(function (img) {
+      if (img.parentNode && img.parentNode !== track) img.parentNode.removeChild(img);
     });
     tile.insertBefore(track, tile.firstChild);
     gallery = { track: track, count: sources.length, index: 0 };
