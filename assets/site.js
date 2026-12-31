@@ -277,8 +277,10 @@
       list.push(url);
     }
     (tile.getAttribute('data-photos') || '').split('|').forEach(add);
-    var first = tile.querySelector('img');
-    if (!list.length && first) add(first.getAttribute('src') || first.currentSrc);
+    /* cards written into the HTML carry their photos as plain images */
+    [].slice.call(tile.querySelectorAll('img')).forEach(function (img) {
+      add(img.getAttribute('src') || img.currentSrc);
+    });
     return list;
   }
 

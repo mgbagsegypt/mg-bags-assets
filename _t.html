@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="assets/site.css">
+<style>body{padding:40px}.grid{grid-template-columns:repeat(3,280px)}</style></head><body>
+<div class="grid">
+  <article class="card rv" data-code="2006"><a class="tile" href="model-2006.html"><img src="assets/img/cat-2006-0-c.webp" alt="a"><img class="alt" src="assets/img/cat-2006-2-c.webp" alt="" aria-hidden="true" loading="lazy"></a></article>
+  <article class="card"><a class="tile" href="x.html" data-photos="assets/img/cat-2007-0-c.webp|assets/img/cat-2007-1-c.webp|assets/img/cat-2007-2-c.webp|assets/img/cat-2007-3-c.webp"><img src="assets/img/cat-2007-0-c.webp" alt="b"></a></article>
+  <article class="card"><a class="tile" href="model-cat-7.html"><img src="assets/img/cat-7.webp" alt="c"></a></article>
+</div><pre id="out">pending</pre>
+<script src="assets/site.js"></script>
+<script>
+function pe(t,el,r){var b=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent(t,{pointerType:'mouse',bubbles:true,clientX:b.left+b.width*r,clientY:b.top+b.height/2}));}
+window.addEventListener('load',function(){setTimeout(function(){
+ var out=[];var ts=[].slice.call(document.querySelectorAll('.tile'));
+ [0.1,0.5,0.9].forEach(function(r){ts.forEach(function(t,i){pe('pointerover',t,r);var k=t.querySelector('.tile-track');out.push('t'+i+' r'+r+' '+(k?k.style.transform:'none')+' imgs='+t.querySelectorAll('img').length+' alt='+t.querySelectorAll('img.alt').length);});});
+ ts.forEach(function(t,i){pe('pointerout',t,0.9);});
+ setTimeout(function(){ts.forEach(function(t,i){var k=t.querySelector('.tile-track');out.push('t'+i+' leave '+(k?k.style.transform:'none'));});document.getElementById('out').textContent=out.join('\n');},600);
+},300);});
+</script></body></html>

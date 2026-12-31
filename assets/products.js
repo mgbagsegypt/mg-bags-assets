@@ -737,7 +737,9 @@
       a.setAttribute('data-lb', '1');
       a.addEventListener('click', function (e) {
         var href = a.getAttribute('href') || '';
-        if ((e.pointerType === 'touch' || e.pointerType === 'pen') && (a.getAttribute('data-photos') || '').split('|').length > 1 && /\.html(?:[?#]|$)/i.test(href)) return;
+        var shots = (a.getAttribute('data-photos') || '').split('|').filter(Boolean).length;
+        if (shots < 2) shots = a.querySelectorAll('img').length;
+        if ((e.pointerType === 'touch' || e.pointerType === 'pen') && shots > 1 && /\.html(?:[?#]|$)/i.test(href)) return;
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
         var list = (a.getAttribute('data-photos') || '').split('|').filter(Boolean);
         if (!list.length) return;
