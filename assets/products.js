@@ -315,15 +315,6 @@
     img.alt = (p.code + ' ' + (p.name || '')).trim();
     img.loading = 'lazy';
     tile.appendChild(img);
-    if (photos[1]) {
-      var alt = document.createElement('img');
-      alt.className = 'alt';
-      alt.src = photos[1];
-      alt.alt = '';
-      alt.setAttribute('aria-hidden', 'true');
-      alt.loading = 'lazy';
-      tile.appendChild(alt);
-    }
     art.appendChild(tile);
 
     var meta = document.createElement('div');
@@ -361,15 +352,6 @@
     img.alt = (it.code + ' ' + (it.name || '')).trim();
     img.loading = 'lazy';
     tile.appendChild(img);
-    if (it.photos[1]) {
-      var alt = document.createElement('img');
-      alt.className = 'alt';
-      alt.src = it.photos[1];
-      alt.alt = '';
-      alt.setAttribute('aria-hidden', 'true');
-      alt.loading = 'lazy';
-      tile.appendChild(alt);
-    }
     art.appendChild(tile);
 
     var meta = document.createElement('div');
@@ -755,7 +737,7 @@
       a.setAttribute('data-lb', '1');
       a.addEventListener('click', function (e) {
         var href = a.getAttribute('href') || '';
-        if ((e.pointerType === 'touch' || e.pointerType === 'pen') && a.querySelector('img.alt') && /\.html(?:[?#]|$)/i.test(href)) return;
+        if ((e.pointerType === 'touch' || e.pointerType === 'pen') && (a.getAttribute('data-photos') || '').split('|').length > 1 && /\.html(?:[?#]|$)/i.test(href)) return;
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
         var list = (a.getAttribute('data-photos') || '').split('|').filter(Boolean);
         if (!list.length) return;

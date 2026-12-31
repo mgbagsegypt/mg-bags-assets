@@ -253,192 +253,103 @@
     });
   }
 
-  /* Product-card photo scrub: slide a reversed photo strip under the pointer. */
-  var cardPhotoStates = new WeakMap();
-  function cardPhotoState(card) {
-    var old = cardPhotoStates.get(card);
-    if (old) return old;
-    var tile = card.querySelector('.tile');
-    if (!tile) return null;
-    var sources = [], sourceKeys = [];
-    function addSource(src) {
+  /* Product cards with more than one photo. The pointer picks the photo by
+     where it sits across the card, the strip slides over to it, and leaving the
+     card slides back to the first photo: two photos swap to the second, three
+     split the card in half, four split it in thirds, five or more stay put.
+     Phones keep the one photo and an ordinary tap. */
+  var CARD_HOVER = '(min-width: 768px)';
+  var cardTiles = new WeakMap();
+
+  function cardCanHover() {
+    return !window.matchMedia || window.matchMedia(CARD_HOVER).matches;
+  }
+
+  function cardPhotoList(tile) {
+    var list = [], seen = [];
+    function add(src) {
       if (!src) return;
       var url;
       try { url = new URL(src, document.baseURI).href; } catch (err) { return; }
       var key = url.split(/[?#]/)[0];
-      if (sourceKeys.indexOf(key) >= 0) return;
-      sourceKeys.push(key); sources.push(url);
+      if (seen.indexOf(key) >= 0) return;
+      seen.push(key);
+      list.push(url);
     }
-    var photos = tile.getAttribute('data-photos') || '';
-    if (photos) photos.split('|').forEach(addSource);
-    var base = tile.querySelector('img:not(.alt)');
-    if (!sources.length && base) addSource(base.currentSrc || base.src || base.getAttribute('src'));
-    [].slice.call(tile.querySelectorAll('img.alt')).forEach(function (img) {
-      addSource(img.currentSrc || img.src || img.getAttribute('src'));
-    });
+    (tile.getAttribute('data-photos') || '').split('|').forEach(add);
+    var first = tile.querySelector('img');
+    if (!list.length && first) add(first.getAttribute('src') || first.currentSrc);
+    return list;
+  }
+
+  /* the photo a pointer this far across the card shows */
+  function cardZone(count, ratio) {
+    if (count === 2) return 1;
+    if (count === 3) return ratio < 0.5 ? 1 : 2;
+    if (count === 4) return ratio < 1 / 3 ? 1 : ratio < 2 / 3 ? 2 : 3;
+    return 0;
+  }
+
+  function cardGallery(tile) {
+    var gallery = cardTiles.get(tile);
+    if (gallery) return gallery;
+    var sources = cardPhotoList(tile);
     if (sources.length < 2) return null;
-
-    var layers = [].slice.call(tile.querySelectorAll('img.alt'));
-    var state = { tile: tile, sources: sources, layers: [], photoNodes: [], strip: null, ready: [], current: 0, desiredProgress: 0, inside: false, gesture: null, suppressNextClick: false };
-    cardPhotoStates.set(card, state);
-    var photoNodes = [];
-    if (!base) {
-      base = document.createElement('img');
-      base.alt = '';
-      tile.appendChild(base);
-    }
-    photoNodes[0] = base;
-    for (var i = 1; i < sources.length; i++) {
-      var layer = layers[i - 1];
-      if (!layer) {
-        layer = document.createElement('img');
-        layer.className = 'alt';
-        layer.alt = '';
-        layer.setAttribute('aria-hidden', 'true');
+    /* drop the extra photo an earlier version put next to the first one */
+    [].slice.call(tile.querySelectorAll('img.alt')).forEach(function (img) {
+      if (img.parentNode) img.parentNode.removeChild(img);
+    });
+    var first = tile.querySelector('img');
+    var track = document.createElement('div');
+    track.className = 'tile-track';
+    sources.forEach(function (src, i) {
+      var img = (i === 0 && first) ? first : document.createElement('img');
+      if (img !== first) {
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.src = src;
       }
-      layer.classList.add('alt');
-      state.layers[i - 1] = layer;
-      photoNodes[i] = layer;
-    }
-
-    var strip = document.createElement('div');
-    strip.className = 'scrub-strip';
-    strip.style.width = (sources.length * 100) + '%';
-    strip.style.transform = 'translate3d(-' + (((sources.length - 1) / sources.length) * 100) + '%, 0, 0)';
-    photoNodes.forEach(function (img, photoIndex) {
-      img.style.setProperty('--scrub-photo-width', (100 / sources.length) + '%');
-      strip.appendChild(img);
+      track.appendChild(img);
     });
-    tile.appendChild(strip);
-    state.strip = strip;
-    state.photoNodes = photoNodes;
+    tile.insertBefore(track, tile.firstChild);
+    gallery = { track: track, count: sources.length, index: 0 };
+    cardTiles.set(tile, gallery);
+    return gallery;
+  }
 
-    function markReady(photoIndex, photoLayer) {
-      if (!photoLayer.naturalWidth) return;
-      var decoded;
-      try { decoded = photoLayer.decode ? photoLayer.decode() : Promise.resolve(); }
-      catch (err) { decoded = Promise.resolve(); }
-      Promise.resolve(decoded).then(function () {
-        if (!photoLayer.naturalWidth) return;
-        state.ready[photoIndex] = true;
-        if (state.inside) setCardStripProgress(state, state.desiredProgress, state.settling);
-      }, function () {
-        if (!photoLayer.complete || !photoLayer.naturalWidth) return;
-        state.ready[photoIndex] = true;
-        if (state.inside) setCardStripProgress(state, state.desiredProgress, state.settling);
-      });
-    }
-    photoNodes.forEach(function (photoLayer, photoIndex) {
-      photoLayer.loading = 'eager';
-      photoLayer.decoding = 'async';
-      photoLayer.addEventListener('load', function () { markReady(photoIndex, photoLayer); });
-      if (photoLayer.getAttribute('src') !== sources[photoIndex]) photoLayer.src = sources[photoIndex];
-      if (photoLayer.complete && photoLayer.naturalWidth) markReady(photoIndex, photoLayer);
-    });
-    return state;
+  function cardShow(gallery, index) {
+    if (!gallery) return;
+    index = Math.max(0, Math.min(gallery.count - 1, index));
+    if (index === gallery.index) return;
+    gallery.index = index;
+    gallery.track.style.transform = 'translate3d(' + (-index * 100) + '%, 0, 0)';
   }
-  function setCardStripProgress(state, progress, settling) {
-    if (!state || !state.strip) return;
-    var max = state.sources.length - 1;
-    progress = Math.max(0, Math.min(max, progress));
-    state.desiredProgress = progress;
-    state.settling = !!settling;
-    var first = Math.floor(progress);
-    var second = Math.ceil(progress);
-    if (!state.ready[first] || !state.ready[second]) return;
-    state.current = Math.round(progress);
-    state.strip.classList.toggle('settling', !!settling);
-    var offsetPercent = ((max - progress) / state.sources.length) * 100;
-    state.strip.style.transform = 'translate3d(-' + offsetPercent + '%, 0, 0)';
+
+  function cardTileOf(target) {
+    return (target && target.closest) ? target.closest('.card .tile') : null;
   }
-  function scrubCardPosition(state, clientX) {
-    if (!state) return;
-    state.inside = true;
-    var rect = state.tile.getBoundingClientRect();
+
+  function cardFollow(event) {
+    if (event.pointerType !== 'mouse' || !cardCanHover()) return;
+    var tile = cardTileOf(event.target);
+    if (!tile) return;
+    var gallery = cardGallery(tile);
+    if (!gallery) return;
+    var rect = tile.getBoundingClientRect();
     if (!rect.width) return;
-    var position = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    setCardStripProgress(state, position * (state.sources.length - 1), false);
+    cardShow(gallery, cardZone(gallery.count, (event.clientX - rect.left) / rect.width));
   }
-  function scrubCard(e) {
-    if (e.pointerType !== 'mouse') return;
-    var card = e.target.closest && e.target.closest('.card');
-    if (!card) return;
-    var tile = e.target.closest('.tile');
-    if (!tile || !card.contains(tile)) return;
-    scrubCardPosition(cardPhotoState(card), e.clientX);
-  }
-  document.addEventListener('pointerover', function (e) {
-    var card = e.target.closest && e.target.closest('.card');
-    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
-    scrubCard(e);
-  }, true);
-  document.addEventListener('pointermove', scrubCard, true);
-  document.addEventListener('pointerout', function (e) {
-    if (e.pointerType !== 'mouse') return;
-    var card = e.target.closest && e.target.closest('.card');
-    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
-    var state = cardPhotoStates.get(card);
-    if (!state) return;
-    state.inside = false;
-    state.settling = false;
-    setCardStripProgress(state, 0, false);
-  }, true);
 
-  /* Touch and pen scrub without taking over normal vertical page scrolling. */
-  var activeCardPointer = null;
-  document.addEventListener('pointerdown', function (e) {
-    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-    var card = e.target.closest && e.target.closest('.card');
-    var tile = e.target.closest && e.target.closest('.tile');
-    if (!card || !tile || !card.contains(tile)) return;
-    var state = cardPhotoState(card);
-    if (!state) return;
-    state.gesture = { id: e.pointerId, startX: e.clientX, startY: e.clientY, startProgress: state.current, axis: null, scrubbed: false };
-    state.inside = true;
-    state.settling = false;
-    state.strip.classList.remove('settling');
-    activeCardPointer = { state: state, pointerId: e.pointerId };
-  }, true);
-  document.addEventListener('pointermove', function (e) {
-    if ((e.pointerType !== 'touch' && e.pointerType !== 'pen') || !activeCardPointer) return;
-    var state = activeCardPointer.state;
-    var gesture = state.gesture;
-    if (!gesture || gesture.id !== e.pointerId || activeCardPointer.pointerId !== e.pointerId) return;
-    var dx = e.clientX - gesture.startX;
-    var dy = e.clientY - gesture.startY;
-    if (!gesture.axis) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      state.suppressNextClick = true;
-      window.setTimeout(function () { state.suppressNextClick = false; }, 1000);
-    }
-    if (gesture.axis === 'x') {
-      gesture.scrubbed = true;
-      var rect = state.tile.getBoundingClientRect();
-      if (rect.width) setCardStripProgress(state, gesture.startProgress + (dx / rect.width) * (state.sources.length - 1), false);
-    }
-  }, true);
-  function endCardPointer(e) {
-    if (!activeCardPointer || activeCardPointer.pointerId !== e.pointerId) return;
-    var state = activeCardPointer.state;
-    var gesture = state.gesture;
-    if (e.type === 'pointerup' && gesture && gesture.axis === 'x') {
-      setCardStripProgress(state, Math.round(state.desiredProgress), true);
-    }
-    state.gesture = null;
-    activeCardPointer = null;
-  }
-  document.addEventListener('pointerup', endCardPointer, true);
-  document.addEventListener('pointercancel', endCardPointer, true);
-  document.addEventListener('click', function (e) {
-    var card = e.target.closest && e.target.closest('.card');
-    var tile = e.target.closest && e.target.closest('.tile');
-    if (!card || !tile || !card.contains(tile)) return;
-    var state = cardPhotoStates.get(card);
-    if (!state || !state.suppressNextClick) return;
-    state.suppressNextClick = false;
-    e.preventDefault();
-    e.stopImmediatePropagation();
+  document.addEventListener('pointerover', cardFollow, true);
+  document.addEventListener('pointermove', cardFollow, true);
+  document.addEventListener('pointerout', function (event) {
+    if (event.pointerType !== 'mouse') return;
+    var tile = cardTileOf(event.target);
+    if (!tile) return;
+    if (event.relatedTarget && tile.contains(event.relatedTarget)) return;
+    cardShow(cardTiles.get(tile), 0);
   }, true);
 
   /* colour: #COLOUR opens a model page on that colour's full-bag photo */
