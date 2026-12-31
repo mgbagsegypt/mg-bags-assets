@@ -65,6 +65,13 @@
     try { return (new URLSearchParams(location.search)).get(name) || ''; } catch (e) { return ''; }
   }
 
+  /* a category page (category/<slug>.html) names its category on <body> and shows
+     that one category grouped by brand, exactly like shop.html?type=… does */
+  function catView() {
+    var b = document.body;
+    return (b && b.getAttribute('data-catview')) || '';
+  }
+
   /* ---- names, codes, categories ----------------------------------------- */
 
   function norm(s) {
@@ -453,9 +460,12 @@
       shown[a.getAttribute('href')] = 1;
     });
     statics.forEach(function (c) { push(staticBrand(c), c); });
-    /* models that have their own page but no card in this page's HTML */
+    /* models that have their own page but no card in this page's HTML.
+       On a category page only that category's models belong here. */
+    var cv = catView();
     (window.MG_CATALOG || []).forEach(function (it) {
       if (shown[it.href]) return;
+      if (cv && (it.type || 'backpack') !== cv) return;
       shown[it.href] = 1;
       push(it.brand, cardStatic(it));
     });
@@ -618,7 +628,7 @@
   var TYPES = { laptop: 1, backpack: 1, school: 1, handbag: 1, crossbody: 1 };
 
   function applyType() {
-    var t = qs('type');
+    var t = qs('type') || catView();
     if (!TYPES[t]) return;
     [].forEach.call(document.querySelectorAll('.card[data-type]'), function (c) {
       c.style.display = c.getAttribute('data-type') === t ? '' : 'none';
@@ -674,10 +684,10 @@
     list.forEach(function (p) { have[p.category] = 1; });
     CATS.forEach(function (c) {
       if (!have[c.key]) return;
-      if (sub.querySelector('a[href="shop.html?type=' + c.key + '"]')) return;
+      if (sub.querySelector('a[href="category/' + c.key + '.html"]')) return;
       var a = document.createElement('a');
       a.setAttribute('role', 'menuitem');
-      a.setAttribute('href', 'shop.html?type=' + c.key);
+      a.setAttribute('href', 'category/' + c.key + '.html');
       a.textContent = c.ar.replace(/^شنطة /, 'شنط ');
       sub.appendChild(a);
     });
@@ -765,7 +775,7 @@
     wireCategories(list);
     if (document.getElementById('brandview')) drawBrandPage(list);
     else if (document.querySelector('#catalog .cgroups')) {
-      if (/shop\.html$/i.test(location.pathname)) drawShop(list);
+      if (/shop\.html$/i.test(location.pathname) || catView()) drawShop(list);
       else drawCatalog(list);
     }
   }

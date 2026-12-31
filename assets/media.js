@@ -167,10 +167,16 @@
   function tiles(banners) {
     var used = {};
     [].slice.call(document.querySelectorAll('a.tcard[href]')).forEach(function (a) {
-      var m = /[?&]type=([^&#]+)/.exec(a.getAttribute('href') || '');
-      if (!m) return;
+      var href = a.getAttribute('href') || '';
+      var m = /[?&]type=([^&#]+)/.exec(href);
       var key;
-      try { key = catKey(decodeURIComponent(m[1])); } catch (e) { key = catKey(m[1]); }
+      if (m) {
+        try { key = catKey(decodeURIComponent(m[1])); } catch (e) { key = catKey(m[1]); }
+      } else {
+        var c = /category\/([a-z-]+)\.html/.exec(href);   /* category/<slug>.html */
+        if (!c) return;
+        key = catKey(c[1]);
+      }
       var list = key && banners[key];
       if (!list || !list.length) return;
       var i = used[key] || 0;

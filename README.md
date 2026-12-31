@@ -100,7 +100,8 @@ CAT-7 شنطة ظهر
 - **صفحة البراند** (`brand.html?brand=<البراند>`) — كل منتجات البراند، مقسّمة بالقسم.
 - **«وصل حديثًا»** في الرئيسية — الأحدث فوق.
 - **المتجر** (`shop.html`) — كل المنتجات، كل براند في قسم لوحده.
-- **قسمه** (`shop.html?type=handbag` مثلاً) — كل منتجات القسم من كل البراندات، كل براند بعنوانه.
+- **قسمه** (`category/handbag.html` مثلاً) — كل منتجات القسم من كل البراندات، كل براند بعنوانه.
+  الروابط القديمة (`shop.html?type=handbag`) لسه شغالة وبتفتح نفس المنتجات.
 
 القائمة بتتقرأ من GitHub API وبتتخزن في المتصفح 10 دقايق، فالتحديث ممكن ياخد لحد ~10 دقايق
 بعد الرفع (عمل reload بعدها كفاية). لو GitHub بطيء أو رفض الطلبات، الموقع بيفضل شغال زي ما هو.
@@ -138,7 +139,7 @@ CAT-7 شنطة ظهر
 media/
   header/                 ← البنر الرئيسي فوق
     01.jpg
-  banners/                ← كروت الأقسام (بتودّي على shop.html?type=…)
+  banners/                ← كروت الأقسام (بتودّي على category/<القسم>.html)
     شنطة يد/01.jpg
     شنطة ظهر/01.jpg
     شنطة لاب توب/01.jpg
@@ -157,7 +158,7 @@ selected/                 ← «موديلات مختارة» (فولدر لوح
 | الفولدر | بيتحكم في إيه | المقاس المقترح |
 | --- | --- | --- |
 | `media/header/` | البنر الكبير أول الصفحة الرئيسية | 2000×1125 (16:9) |
-| `media/banners/<القسم>/` | كروت الأقسام اللي بتفتح `shop.html?type=…` | 900×1125 لكارت القسم، 900×1350 لباقي الصور |
+| `media/banners/<القسم>/` | كروت الأقسام اللي بتفتح `category/<القسم>.html` | 900×1125 لكارت القسم، 900×1350 لباقي الصور |
 | `media/gallery/` | شريط الصور اللي تحت خالص | 01–03 طولي 2:3، 04 مربع، 05 عريض 16:9 |
 | `selected/<الكود>/` | كارت الموديل في «موديلات مختارة» | 900×900 مربع |
 
@@ -179,6 +180,7 @@ selected/                 ← «موديلات مختارة» (فولدر لوح
 الموقع بيتقدّم من GitHub Pages من جذر الريبو. الملفات دي هي الموقع نفسه:
 
 - `index.html`, `shop.html`, `brand.html`, `about.html`, `contact.html`
+- `category/` — صفحة لكل قسم: `backpack.html`, `school.html`, `laptop.html`, `handbag.html`
 - `bag-01.html` … `bag-04.html` و `model-*.html` — صفحة لكل موديل
 - `offline.html`, `manifest.webmanifest`, `sw.js`, `robots.txt`, `.nojekyll`
 - `assets/` — التصميم والسكربتات والخطوط وصور الموقع (`assets/img/`)
@@ -256,7 +258,8 @@ Not needed normally. To override the name or the category, put `info.json` next 
 - **Its brand's page** (`brand.html?brand=<slug>`) — everything in that brand, grouped by category.
 - **«وصل حديثًا»** on the home page — newest upload first.
 - **المتجر** (`shop.html`) — every product, grouped by brand.
-- **Its category** (`shop.html?type=handbag`) — every product of that category across all brands,
+- **Its category** (`category/handbag.html`) — every product of that category across all brands,
+  grouped by brand. The old `shop.html?type=handbag` links still work and show the same products.
   grouped by brand on one page.
 
 The list is read from the public GitHub API and cached in the browser for 10 minutes, so a fresh
@@ -273,7 +276,7 @@ folder, name it `01.jpg`, wait ~10 minutes, reload.**
 ```
 media/
   header/                 the hero banner at the top
-  banners/<category>/     the category tiles (they open shop.html?type=…)
+  banners/<category>/     the category tiles (they open category/<category>.html)
   gallery/                the photo strip near the footer
 selected/                 «موديلات مختارة» (its own folder at the root, not inside media)
   BAG-02/01.jpg 02.jpg 03.jpg
@@ -283,7 +286,7 @@ selected/                 «موديلات مختارة» (its own folder at the
 | Folder | What it controls | Suggested size |
 | --- | --- | --- |
 | `media/header/` | the hero banner on the home page | 2000×1125 (16:9) |
-| `media/banners/<category>/` | the category tiles that open `shop.html?type=…` | 900×1125 for the category tile, 900×1350 for the rest |
+| `media/banners/<category>/` | the category tiles that open `category/<category>.html` | 900×1125 for the category tile, 900×1350 for the rest |
 | `media/gallery/` | the photo strip near the footer | 01–03 portrait 2:3, 04 square, 05 wide 16:9 |
 | `selected/<CODE>/` | that model's card under «موديلات مختارة» | 900×900 square |
 
@@ -303,7 +306,7 @@ selected/                 «موديلات مختارة» (its own folder at the
 
 ## The site files are not upload folders
 
-The live website is served by GitHub Pages from the repo root: `index.html`, `shop.html`,
+The live website is served by GitHub Pages from the repo root: `index.html`, `shop.html`, `category/`,
 `brand.html`, `about.html`, `contact.html`, `bag-*.html`, `model-*.html`, `offline.html`,
 `manifest.webmanifest`, `sw.js`, `robots.txt`, `.nojekyll`, `assets/`, `icons/`. Don't move, rename
 or delete them: the page that links to one of them would 404.
