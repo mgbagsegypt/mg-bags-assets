@@ -254,10 +254,14 @@
     var main = pd ? pd.querySelector('img[data-main]') : null;
     if (!pd || !main) return;
     var cth = box.querySelector('.cth');
-    var thumbs = cth ? [].slice.call(cth.querySelectorAll('button[data-src]')) : [];
+    /* model pages list their extra photos as thumbnails, the bag pages as
+       colour swatches; either way they are the photos of the gallery */
+    var items = cth
+      ? [].slice.call(cth.querySelectorAll('button[data-src]'))
+      : [].slice.call(box.querySelectorAll('a.var[data-src]'));
     var alt = main.getAttribute('alt') || '';
     var list = [main.getAttribute('src')];
-    thumbs.forEach(function (b) {
+    items.forEach(function (b) {
       var src = b.getAttribute('data-src');
       if (src && list.indexOf(src) < 0) list.push(src);
     });
@@ -296,8 +300,29 @@
     firstImg.alt = '';
     first.appendChild(firstImg);
     row.appendChild(first);
-    thumbs.forEach(function (b) { row.appendChild(b); });
-    if (cth && cth.parentNode) cth.parentNode.removeChild(cth);
+    if (cth) {
+      items.forEach(function (b) { row.appendChild(b); });
+      if (cth.parentNode) cth.parentNode.removeChild(cth);
+    } else {
+      list.slice(1).forEach(function (src, i) {
+        var thumb = document.createElement('button');
+        thumb.type = 'button';
+        thumb.setAttribute('data-src', src);
+        thumb.setAttribute('aria-label', 'photo ' + (i + 2));
+        var pic = null;
+        items.forEach(function (it) {
+          if (it.getAttribute('data-src') === src) {
+            var found = it.querySelector('img');
+            if (found) pic = found;
+          }
+        });
+        var im = document.createElement('img');
+        im.src = pic ? pic.getAttribute('src') : src;
+        im.alt = '';
+        thumb.appendChild(im);
+        row.appendChild(thumb);
+      });
+    }
     pd.parentNode.insertBefore(row, pd.nextSibling);
 
     var brand = document.createElement('p');
@@ -341,7 +366,7 @@
   }
 
   function pdBuild() {
-    [].slice.call(document.querySelectorAll('.mgallery')).forEach(pgBuild);
+    [].slice.call(document.querySelectorAll('.mgallery, .pd')).forEach(pgBuild);
   }
 
   /* Product cards with more than one photo. The pointer picks the photo by
@@ -453,7 +478,7 @@
     if (on) {
       [].slice.call(document.querySelectorAll('.cth button, a.var')).forEach(function (b) { b.classList.toggle('on', b === on); });
     }
-    var box = document.querySelector('.mgallery[data-pg="1"]');
+    var box = document.querySelector('.mgallery[data-pg="1"], .pd[data-pg="1"]');
     if (box && src) pdSet(box, src);
   }
   function applyColour() {
