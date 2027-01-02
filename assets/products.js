@@ -25,7 +25,7 @@
   var TREE_URL = API + '/git/trees/' + BRANCH + '?recursive=1';
   var COMMITS_URL = API + '/commits?path=brands&per_page=15';
   var WA = '201065566466';
-  var ORDER_PREFIX = 'عايز أشتري ';
+  var ORDER_PREFIX = 'عايز أطلب ';
   var CACHE_KEY = 'mg-products-v3';
   var TTL = 10 * 60 * 1000;          /* 10 minutes */
   var MAX_COMMITS = 10;              /* how far back we look for "newest" */
@@ -342,14 +342,29 @@
     return 'product.html?code=' + encodeURIComponent(p.code) + '&brand=' + encodeURIComponent(p.brand);
   }
 
-  function waLink(code) {
-    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(ORDER_PREFIX + code);
+  /* the brand as Arabic when the site has that spelling (brands.js), otherwise
+     the brand label the site shows */
+  function brandAr(slug) {
+    var ar = window.MG_BRAND_AR || {};
+    return ar[slug] || brandLabel(slug);
   }
 
-  function waButton(code) {
+  /* عايز أطلب شنطة ظهر من لينز كود N300 */
+  function orderText(p) {
+    var cat = p.catLabel || catLabel(p.category || p.type || '');
+    var msg = ORDER_PREFIX;
+    if (cat) msg += cat + ' ';
+    return msg + 'من ' + brandAr(p.brand) + ' كود ' + p.code;
+  }
+
+  function waLink(p) {
+    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(orderText(p));
+  }
+
+  function waButton(p) {
     var wa = document.createElement('a');
     wa.className = 'cwa';
-    wa.href = waLink(code);
+    wa.href = waLink(p);
     wa.target = '_blank';
     wa.rel = 'noopener';
     wa.innerHTML = WA_SVG + ' اطلب على واتساب';
@@ -390,7 +405,7 @@
     cs.textContent = p.code;
     c.appendChild(cs);
     meta.appendChild(c);
-    meta.appendChild(waButton(p.code));
+    meta.appendChild(waButton(p));
     art.appendChild(meta);
     return art;
   }
@@ -428,7 +443,7 @@
     a.textContent = it.code;
     c.appendChild(a);
     meta.appendChild(c);
-    meta.appendChild(waButton(it.code));
+    meta.appendChild(waButton(it));
     art.appendChild(meta);
     return art;
   }

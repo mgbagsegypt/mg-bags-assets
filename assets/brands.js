@@ -21,6 +21,17 @@ window.MG_BRAND_LABELS = {
   'nuoxiya': 'NUOXIYA',
   'oulanshi': 'OULANSHI'
 };
+/* The Arabic spelling of a brand, for the WhatsApp order message. Only the
+   brands the site already writes in Arabic are here; anything missing falls back
+   to the brand label above, so a new brand never gets a made-up spelling. */
+window.MG_BRAND_AR = {
+  'lenz': 'لينز',
+  'cat': 'كات',
+  'protect': 'بروتكت',
+  'haven-satchels': 'هيفن',
+  'latin-sheep': 'لاتين شيب'
+};
+
 window.MG_BRANDS = [
   { label: 'Golden Wolf', brand: 'golden-wolf', slug: 'brand-golden-wolf', logo: 'assets/img/logo-gw.webp', alt: 'GOLDEN WOLF' },
   { label: 'Rahala', brand: 'rahala', slug: 'brand-rahala', logo: 'assets/img/logo-rahala.webp', alt: 'RAHALA' },
