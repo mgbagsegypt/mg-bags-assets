@@ -25,7 +25,7 @@ var CORE = [
   "/model-protect-20015.html",
   "/bag-02.html",
   "/bag-04.html",
-  "/assets/site.css?v=19ca2d91-specs1",
+  "/assets/site.css?v=19ca2d91-specs2",
   "/assets/site.js?v=15a56605-clean1",
   "/assets/specs.js?v=1",
   "/assets/brands.js?v=6",

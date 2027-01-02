@@ -210,7 +210,8 @@
     if (!card || card.getAttribute('data-spec') === '1') return;
     var code = card.getAttribute('data-code');
     if (!code) {
-      var c = card.querySelector('.ccode');
+      /* الكروت الثابتة في الرئيسية والمتجر: الكود في .ccode أو في شارة على الصورة */
+      var c = card.querySelector('.ccode') || card.querySelector('.badge');
       if (c) code = c.textContent;
     }
     if (!code) return;
