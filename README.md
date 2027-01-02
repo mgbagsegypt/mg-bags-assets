@@ -124,6 +124,8 @@ CAT-7 شنطة ظهر
 | POSO | `brands/poso/` |
 | Latin Sheep | `brands/latin-sheep/` |
 | CAT | `brands/cat/` |
+| NUOXIYA | `brands/nuoxiya/` |
+| OULANSHI | `brands/oulanshi/` |
 
 براند جديد = فولدر جديد جوه `brands/`، وجواه نفس الخمس أقسام. منتجاته تظهر بنفس الطريقة،
 واسم البراند بييجي من اسم الفولدر (`latin-sheep` → Latin Sheep).

@@ -17,7 +17,9 @@ window.MG_BRAND_LABELS = {
   'coolbell': 'CoolBell',
   'poso': 'POSO',
   'latin-sheep': 'Latin Sheep',
-  'cat': 'CAT'
+  'cat': 'CAT',
+  'nuoxiya': 'NUOXIYA',
+  'oulanshi': 'OULANSHI'
 };
 window.MG_BRANDS = [
   { label: 'Golden Wolf', brand: 'golden-wolf', slug: 'brand-golden-wolf', logo: 'assets/img/logo-gw.webp', alt: 'GOLDEN WOLF' },
@@ -33,7 +35,9 @@ window.MG_BRANDS = [
   { label: 'CoolBell', brand: 'coolbell', slug: 'brand-coolbell', logo: 'assets/img/logo-coolbell.webp', alt: 'شعار CoolBell' },
   { label: 'POSO', brand: 'poso', slug: 'brand-poso', logo: 'assets/img/logo-poso.webp', alt: 'شعار POSO' },
   { label: 'Latin Sheep', brand: 'latin-sheep', slug: 'brand-latin-sheep' },
-  { label: 'CAT', brand: 'cat', slug: 'brand-cat' }
+  { label: 'CAT', brand: 'cat', slug: 'brand-cat', logo: 'assets/img/logo-cat.webp', alt: 'شعار CAT' },
+  { label: 'NUOXIYA', brand: 'nuoxiya', slug: 'brand-nuoxiya', logo: 'assets/img/logo-nuoxiya.webp', alt: 'شعار NUOXIYA' },
+  { label: 'OULANSHI', brand: 'oulanshi', slug: 'brand-oulanshi', logo: 'assets/img/logo-oulanshi.webp', alt: 'شعار OULANSHI' }
 ];
 (function () {
   var brands = window.MG_BRANDS || [];
