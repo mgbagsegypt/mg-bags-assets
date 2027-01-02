@@ -205,11 +205,12 @@
     String(v == null ? '' : v)
       .split(/[\-\u2013\u2014,\u060C\/|\n]+/)
       .forEach(function (chunk) {
+        var raw = String(chunk || '').replace(/[\u200E\u200F\u200B]/g, '').trim();
         var whole = cnorm(chunk);
         if (!whole) return;
         var hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(whole) ? whole : null;
         if (hex) { push(hex, whole); return; }
-        if (COLOR_HEX[whole]) { push(COLOR_HEX[whole], whole); return; }
+        if (COLOR_HEX[whole]) { push(COLOR_HEX[whole], raw); return; }
         /* «أسود رمادي»: أكتر من لون في نفس القطعة */
         whole.split(' ').forEach(function (word) {
           if (!word) return;

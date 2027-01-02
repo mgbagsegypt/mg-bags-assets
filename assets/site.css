@@ -675,7 +675,7 @@ body.mnav .burger i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
 .pp-chipsq{display:grid;place-items:center;width:clamp(56px,6.4vw,68px);height:clamp(56px,6.4vw,68px);border-radius:12px;background:var(--tile);border:1px solid transparent;overflow:hidden;transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
 .pp-chipsq img{width:100%;height:100%;object-fit:contain;padding:6px}
 .pp-chipfill{display:block;width:100%;height:100%;border-radius:10px}
-.pp-chip.on .pp-chipsq{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.pp-chip.on .pp-chipsq{border-color:transparent;outline:2px solid var(--ink);outline-offset:2px}
 .pp-chipname{font-size:11px;color:var(--muted);line-height:1.2;max-width:72px;text-align:center}
 .pp-chip.on .pp-chipname{color:var(--ink);font-weight:600}
 
