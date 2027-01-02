@@ -621,7 +621,8 @@
     var catalog = document.getElementById('catalog');
     var cgroups = catalog ? catalog.querySelector('.cgroups') : null;
     if (cgroups) {
-      /* newest first: prepend in reverse so the newest ends up on top */
+      /* newest first: the sorted list is already newest-first, so it goes in
+         as it is (it used to be reversed, which put the newest card last) */
       var per = {};
       list.forEach(function (p) {
         var k = p.brand === 'lenz' ? 'lenz' : (p.brand === 'protect' ? 'protect' : 'other');
@@ -630,9 +631,24 @@
       Object.keys(per).forEach(function (k) {
         var grid = groupFor(cgroups, k === 'other' ? 'other' : k);
         var frag = document.createDocumentFragment();
-        per[k].slice().reverse().forEach(function (p) { frag.appendChild(cardLive(p)); });
+        per[k].forEach(function (p) { frag.appendChild(cardLive(p)); });
         grid.insertBefore(frag, grid.firstChild);
       });
+      /* and the brand group that holds the newest product comes first, so the
+         section leads with what actually arrived last */
+      var best = {};
+      Object.keys(per).forEach(function (k) {
+        var b = 1e6;
+        per[k].forEach(function (p) { if (p.rank !== undefined && p.rank < b) b = p.rank; });
+        best[k] = b;
+      });
+      [].slice.call(cgroups.children).filter(function (n) {
+        return n.classList && n.classList.contains('cgroup');
+      }).sort(function (a, b) {
+        var ra = best[a.id] === undefined ? 1e6 : best[a.id];
+        var rb = best[b.id] === undefined ? 1e6 : best[b.id];
+        return ra - rb;
+      }).forEach(function (g) { cgroups.appendChild(g); });
     }
 
     var brandBox = document.getElementById('brand-products');
