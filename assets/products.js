@@ -26,7 +26,7 @@
   var COMMITS_URL = API + '/commits?path=brands&per_page=15';
   var WA = '201065566466';
   var ORDER_PREFIX = 'عايز أشتري ';
-  var CACHE_KEY = 'mg-products-v2';
+  var CACHE_KEY = 'mg-products-v3';
   var TTL = 10 * 60 * 1000;          /* 10 minutes */
   var MAX_COMMITS = 10;              /* how far back we look for "newest" */
   var IMG = /\.(jpe?g|png|webp|avif)$/i;
@@ -139,10 +139,35 @@
     return true;
   }
 
-  function photoOrder(name) {
-    var m = /^(\d+)/.exec(name);
-    return m ? parseInt(m[1], 10) : 9999;
+  /* ترتيب صور المنتج الواحد داخل الفولدر:
+     - 01.jpg, 02.jpg …                -> بالرقم
+     - <الكود>.jpg هو الغلاف، وبعده <الكود>-1.jpg, <الكود>-2.jpg … بالرقم
+     - لو مفيش صورة أساسية أصلاً: <الكود>-1.jpg, <الكود>-2.jpg … بالرقم
+       (الترتيب الأبجدي القديم كان بيحط -1 قبل الكود نفسه، و-10 قبل -2) */
+  function orderPhotos(names) {
+    var stems = {}, numbered = false, i, m;
+    for (i = 0; i < names.length; i++) stems[String(names[i]).replace(/\.[^.]+$/, '')] = 1;
+    for (i = 0; i < names.length; i++) {
+      m = /^(.*)-(\d+)$/.exec(String(names[i]).replace(/\.[^.]+$/, ''));
+      if (m && stems[m[1]]) { numbered = true; break; }   /* فيه صورة أساسية + نسخ مرقّمة */
+    }
+    var out = names.map(function (n) {
+      var s = String(n).replace(/\.[^.]+$/, '');
+      var k = [1, 9999, s];                       /* أي اسم تاني: في الآخر */
+      var mm = /^(.*)-(\d+)$/.exec(s);
+      if (/^\d+$/.test(s)) k = [0, parseInt(s, 10), s];
+      else if (numbered) k = (mm && stems[mm[1]]) ? [1, parseInt(mm[2], 10), s] : [1, 0, s];
+      else if (mm) k = [1, parseInt(mm[2], 10), s];
+      return { name: n, k: k };
+    });
+    out.sort(function (a, b) {
+      if (a.k[0] !== b.k[0]) return a.k[0] - b.k[0];
+      if (a.k[1] !== b.k[1]) return a.k[1] - b.k[1];
+      return a.k[2].localeCompare(b.k[2]);
+    });
+    return out.map(function (o) { return o.name; });
   }
+
 
   /* ---- read the repo ---------------------------------------------------- */
 
@@ -190,10 +215,7 @@
       Object.keys(byDir).forEach(function (dir) {
         var p = byDir[dir];
         if (!p.photos.length) return;             /* a folder with no photos is not a product yet */
-        p.photos.sort(function (a, b) {
-          var d = photoOrder(a) - photoOrder(b);
-          return d !== 0 ? d : a.localeCompare(b);
-        });
+        p.photos = orderPhotos(p.photos);
         var parsed = parseFolder(p.folder);
         p.code = parsed.code;
         p.name = parsed.name;
