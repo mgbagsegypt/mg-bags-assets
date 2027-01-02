@@ -103,8 +103,33 @@
   }
 
   /* a photo only takes a colour when it is genuinely that colour */
-  var COLOR_TOLERANCE = 120;
   var COLOR_NEAR = 55;          /* a photo this close to the closest one still wins if it comes earlier (his cover shot) */
+
+  function hsv(c) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    var h = 0;
+    if (d) {
+      if (mx === r) h = 60 * (((g - b) / d) % 6);
+      else if (mx === g) h = 60 * ((b - r) / d + 2);
+      else h = 60 * ((r - g) / d + 4);
+    }
+    if (h < 0) h += 360;
+    return { h: h, s: mx ? d / mx : 0, v: mx };
+  }
+
+  /* Does the photo really show that colour? A neutral colour (أسود، رمادي، بيج)
+     is judged on how light it is and must not be a coloured bag. A colour like
+     فوشيا or أزرق needs the photo to be coloured, in the same hue and close in
+     lightness — a grey bag can never pass for فوشيا. */
+  function fits(photo, target) {
+    var p = hsv(photo), t = hsv(target);
+    if (t.s < 0.22) return p.s <= 0.30 && Math.abs(p.v - t.v) <= 0.22;
+    if (p.s < 0.18) return false;
+    var dh = Math.abs(p.h - t.h);
+    if (dh > 180) dh = 360 - dh;
+    return dh <= 26 && Math.abs(p.v - t.v) <= 0.40;
+  }
 
   function make(tag, cls, text) {
     var el = document.createElement(tag);
@@ -233,6 +258,11 @@
 
     var title = make('h1', 'pp-title', p.name || code);
     info.appendChild(title);
+
+    /* الكود تحت الاسم، هادي */
+    var codeLine = make('p', 'pp-code', code);
+    codeLine.setAttribute('dir', 'ltr');
+    info.appendChild(codeLine);
 
     var colorsBox = make('div', 'pp-colors');
     colorsBox.hidden = true;
@@ -384,19 +414,20 @@
           Promise.all(photos.map(dominant)).then(function (doms) {
             chipEls.forEach(function (el, i) {
               if (!el.target) return;
-              var best = -1, bestD = 1e9;
+              var best = -1, bestD = 1e9, any = false;
               doms.forEach(function (d, k) {
-                if (!d) return;
+                if (!d || !fits(d.c, el.target)) return;     /* مش لونه: سيبها لون */
+                any = true;
                 var v = dist(d.c, el.target);
                 if (v < bestD) { bestD = v; best = k; }
               });
-              if (best < 0 || bestD > COLOR_TOLERANCE) return;      /* not really that colour */
+              if (!any || best < 0) return;                  /* no photo of that colour: flat swatch */
               /* the earliest photo of that colour wins, and a whole-bag studio
                  shot beats a close-up crop of the same colour */
               var pick = -1, loose = -1;
               for (var k = 0; k < doms.length; k++) {
                 var d = doms[k];
-                if (!d) continue;
+                if (!d || !fits(d.c, el.target)) continue;
                 if (dist(d.c, el.target) > bestD + COLOR_NEAR) continue;
                 if (loose < 0) loose = k;
                 if (d.w >= 0.15) { pick = k; break; }
