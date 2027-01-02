@@ -201,16 +201,21 @@
   /* ---- read the repo ---------------------------------------------------- */
 
   var brandSheets = [];      /* brands/<brand>/products.csv found in the tree */
+  var treeBrands = {};       /* every brands/<brand>/ folder the repo has, photos or not */
+  var treeBrandsLoaded = false;
 
   function readTree() {
     return getJSON(TREE_URL).then(function (data) {
       var tree = (data && data.tree) || [];
       var byDir = {};
       brandSheets = [];
+      treeBrands = {};
+      treeBrandsLoaded = true;
       tree.forEach(function (e) {
         if (!e || e.type !== 'blob') return;
         var path = e.path || '';
         var parts = path.split('/');
+        if (parts[0] === 'brands' && parts[1]) treeBrands[parts[1]] = 1;
         if (parts[0] === 'brands' && parts.length === 3 && /^products\.csv$/i.test(parts[2])) {
           brandSheets.push(path);        /* his own sheet inside the brand folder */
           return;
@@ -401,6 +406,11 @@
       /* the brand sheets are remembered with the list, so a page served from the
          cache still hands them to specs.js */
       if (cached.sheets && cached.sheets.length) { brandSheets = cached.sheets; notifySheets(); }
+      if (cached.brands && cached.brands.length) {
+        treeBrands = {};
+        cached.brands.forEach(function (b) { treeBrands[b] = 1; });
+        treeBrandsLoaded = true;
+      }
       return Promise.resolve(cached.list);
     }
     return readTree()
@@ -410,7 +420,7 @@
         return readRank(list).then(function (rank) {
           list.forEach(function (p) { p.rank = rank[p.dir]; });
           try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: list, sheets: brandSheets }));
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: list, sheets: brandSheets, brands: Object.keys(treeBrands) }));
           } catch (e) {}
           return list;
         });
@@ -681,10 +691,21 @@
     });
 
     if (!any) {
+      /* a link to a brand the repo no longer has must not put its name on the page */
+      var knownBrand = !!(window.MG_BRANDS || []).filter(function (b) { return b.brand === slug; }).length;
+      (window.MG_CATALOG || []).forEach(function (it) { if (it.brand === slug) knownBrand = true; });
+      if (treeBrands[slug]) knownBrand = true;
+      var gone = treeBrandsLoaded && !knownBrand;
+      if (gone) {
+        if (h1) h1.textContent = 'البراند';
+        if (lede) lede.textContent = 'اختار براند من «تسوّق بالبراند».';
+      }
       var p = document.createElement('p');
       p.className = 'lede';
       p.style.textAlign = 'center';
-      p.textContent = 'لسه مفيش منتجات للبراند ده. تابعنا، بنضيف الجديد أول بأول.';
+      p.textContent = gone
+        ? 'البراند ده مش موجود. شوف المتجر عشان تلاقي كل البراندات المتاحة.'
+        : 'لسه مفيش منتجات للبراند ده. تابعنا، بنضيف الجديد أول بأول.';
       box.appendChild(p);
     }
     wireLightbox();
