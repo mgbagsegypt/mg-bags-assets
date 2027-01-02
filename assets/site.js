@@ -519,6 +519,8 @@
   /* header: categories dropdown + model search */
   var IDX = [{"c": "2000", "t": "شنطة مدرسية لاتين شيب موف", "b": ["latin sheep", "لاتين شيب"], "u": "model-2000.html"}, {"c": "2003", "t": "شنطة ظهر لاتين شيب أسود", "b": ["latin sheep", "لاتين شيب"], "u": "model-2003.html"}, {"c": "3000", "t": "شنطة مدرسية لاتين شيب أخضر فاتح", "b": ["latin sheep", "لاتين شيب"], "u": "model-3000.html"}, {"c": "20015", "t": "شنطة ظهر بروتكت أزرق", "b": ["protect", "بروتكت"], "u": "model-protect-20015.html"}, {"c": "BAG-02", "t": "", "b": ["haven", "هيفن"], "u": "bag-02.html"}, {"c": "BAG-04", "t": "", "b": ["haven", "هيفن"], "u": "bag-04.html"}];
 
+  /* a page that draws its own .pd after boot (product.html) asks for this */
+  window.MG_GALLERY_BUILD = pgBuild;
   pdBuild();
   applyColour();  var subs = [].slice.call(document.querySelectorAll('.nav .has-sub'));
   var sbtn = document.getElementById('hsrch');
