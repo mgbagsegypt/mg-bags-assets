@@ -91,7 +91,8 @@
       cat: ['القسم', 'قسم', 'النوع', 'نوع', 'category', 'type'],
       name: ['الاسم', 'اسم', 'اسمالمنتج', 'الاسمبالعربي', 'name', 'title'],
       size: ['المقاس', 'مقاس', 'المقاسات', 'القياس', 'قياس', 'size', 'dimensions'],
-      desc: ['الوصف', 'وصف', 'وصفالمنتج', 'التفاصيل', 'تفاصيل', 'description', 'details']
+      desc: ['الوصف', 'وصف', 'وصفالمنتج', 'التفاصيل', 'تفاصيل', 'description', 'details'],
+      colors: ['الالوان', 'الوان', 'اللوان', 'اللون', 'لون', 'الوانالمتاحه', 'colors', 'colours', 'color', 'colour']
     };
     var keys = Object.keys(names), i, j;
     for (i = 0; i < keys.length; i++) {
@@ -141,6 +142,100 @@
     return line(v).replace(/^(?:ال)?(?:مقاس|قياس|size|dimensions)\s*[:：\-–]?\s*/i, '').trim();
   }
 
+  /* ---- الألوان --------------------------------------------------------- */
+
+  /* أسماء الألوان زي ما بتتكتب في عمود «الالوان»، واللون اللي بيتعرض مكانها.
+     الاسم بيتطبع قبل المقارنة: همزات وألف مقصورة وتاء مربوطة ومسافات. */
+  var COLOR_HEX = {
+    'اسود': '#1c1c1c',
+    'ابيض': '#ffffff',
+    'رمادي': '#9b9b9b',
+    'جراي': '#9b9b9b',
+    'جراى': '#9b9b9b',
+    'رصاصي': '#8d949b',
+    'بيج': '#e2d5bb',
+    'كريمي': '#f2e8d5',
+    'اوف وايت': '#f6f3ec',
+    'كحلي': '#1f2a44',
+    'ازرق': '#2f6fb0',
+    'ازرق فاتح': '#8ec5e8',
+    'ازرق غامق': '#1c3f66',
+    'سماوي': '#7fc4e8',
+    'تركواز': '#2fa5a0',
+    'اخضر': '#3f7d4f',
+    'اخضر فاتح': '#8fc98f',
+    'اخضر غامق': '#25522f',
+    'زيتي': '#6b6f3a',
+    'احمر': '#c0392b',
+    'نبيتي': '#7a1f2b',
+    'خمري': '#6d2233',
+    'وردي': '#e58fb0',
+    'بمبي': '#e58fb0',
+    'فوشيا': '#d6248c',
+    'موف': '#b07cc6',
+    'بنفسجي': '#7b4fa8',
+    'بني': '#6b4a2f',
+    'جملي': '#8a6a4f',
+    'ذهبي': '#c9a227',
+    'فضي': '#c0c4c8',
+    'نحاسي': '#b06a3b',
+    'برتقالي': '#e07b2a',
+    'اصفر': '#e8c53a',
+    'كشمير': '#c9b79c',
+    'جريج': '#b9b9b9'
+  };
+  var COLOR_NONE = '#d9d9d9';       /* اسم مش معروف: دايرة محايدة، مش لون غلط */
+
+  function cnorm(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/[\u200E\u200F\u200B]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  /* «رمادي - أسود -فوشيا - بيج» -> four colours. A hex code is used as it is. */
+  function parseColors(v) {
+    var out = [], seen = {};
+    String(v == null ? '' : v)
+      .split(/[\-\u2013\u2014,\u060C\/|\n]+/)
+      .forEach(function (chunk) {
+        var whole = cnorm(chunk);
+        if (!whole) return;
+        var hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(whole) ? whole : null;
+        if (hex) { push(hex); return; }
+        if (COLOR_HEX[whole]) { push(COLOR_HEX[whole]); return; }
+        /* «أسود رمادي»: أكتر من لون في نفس القطعة */
+        whole.split(' ').forEach(function (word) {
+          if (!word) return;
+          push(COLOR_HEX[word] || COLOR_NONE);
+        });
+      });
+    function push(hex) {
+      if (seen[hex]) return;
+      seen[hex] = 1;
+      out.push(hex);
+    }
+    return out.slice(0, 8);
+  }
+
+  function colorRow(colors, cls) {
+    if (!colors || !colors.length) return null;
+    var row = document.createElement('p');
+    row.className = cls;
+    row.setAttribute('dir', 'ltr');
+    colors.forEach(function (hex) {
+      var dot = document.createElement('i');
+      dot.style.background = hex;
+      row.appendChild(dot);
+    });
+    return row;
+  }
+
   function build(rows) {
     var out = {};
     if (!rows || !rows.length) return out;
@@ -154,7 +249,8 @@
         size: sizeText(cell(row, c.map.size)),
         desc: block(cell(row, c.map.desc)),
         brand: line(cell(row, c.map.brand)),
-        cat: line(cell(row, c.map.cat))
+        cat: line(cell(row, c.map.cat)),
+        colors: parseColors(cell(row, c.map.colors))
       };
       if (!rec.name && !rec.size && !rec.desc) continue;   /* صف فاضي */
       out[code] = rec;
@@ -191,6 +287,8 @@
       el.textContent = 'المقاس: ' + rec.size;
       frag.appendChild(el);
     }
+    var dots = colorRow(rec.colors, 'pcolors');
+    if (dots) frag.appendChild(dots);
     if (rec.desc) {
       el = document.createElement('p');
       el.className = 'pdesc';
@@ -217,15 +315,23 @@
     if (!code) return;
     var rec = get(code);
     card.setAttribute('data-spec', '1');
-    if (!rec || !rec.size) return;
+    if (!rec) return;
     var meta = card.querySelector('.cmeta');
     if (!meta) return;
-    var p = document.createElement('p');
-    p.className = 'csize';
-    p.textContent = rec.size;
     var t = meta.querySelector('.ctitle');
-    if (t && t.parentNode === meta) meta.insertBefore(p, t.nextSibling);
-    else meta.insertBefore(p, meta.firstChild);
+    var after = t && t.parentNode === meta ? t : null;
+    if (rec.size) {
+      var p = document.createElement('p');
+      p.className = 'csize';
+      p.textContent = rec.size;
+      if (after) { meta.insertBefore(p, after.nextSibling); after = p; }
+      else { meta.insertBefore(p, meta.firstChild); after = p; }
+    }
+    var dots = colorRow(rec.colors, 'ccolors');
+    if (dots) {
+      if (after) meta.insertBefore(dots, after.nextSibling);
+      else meta.insertBefore(dots, meta.firstChild);
+    }
   }
 
   function fillAll() {
