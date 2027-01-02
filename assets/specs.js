@@ -17,7 +17,7 @@
   var BASE = '';
   if (self && self.src) BASE = String(self.src).replace(/assets\/[^\/?#]+(?:[?#].*)?$/, '');
   var CSV_PATH = BASE + 'data/products.csv';
-  var TTL = 10 * 60 * 1000;          /* نفس مدة كاش المنتجات: 10 دقايق */
+  var TTL = 2 * 60 * 1000;           /* دقيقتين: الملف بيتغير كتير، والتعديل لازم يبان بسرعة */
 
   var MAP = null;                    /* كود مُطبَّع -> {name, size, desc, …} */
 
