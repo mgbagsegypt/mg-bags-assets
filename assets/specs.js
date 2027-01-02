@@ -229,14 +229,31 @@
     return parseColorList(v).map(function (c) { return c.hex; });
   }
 
-  function colorRow(colors, cls) {
+  function colorRow(rec, cls, href) {
+    var colors = rec && rec.colors;
     if (!colors || !colors.length) return null;
+    var named = rec.colorList || [];
+    var linkable = cls === 'ccolors' && href && /product\.html/.test(href);
     var row = document.createElement('p');
     row.className = cls;
     row.setAttribute('dir', 'ltr');
-    colors.forEach(function (hex) {
-      var dot = document.createElement('i');
-      dot.style.background = hex;
+    colors.forEach(function (hex, i) {
+      var name = (named[i] && named[i].name) || '';
+      var dot;
+      if (linkable && name) {
+        /* الضغط على اللون بيفتح المنتج باللون ده مختار */
+        dot = document.createElement('a');
+        dot.className = 'cdot';
+        dot.href = href + (href.indexOf('?') >= 0 ? '&' : '?') + 'color=' + encodeURIComponent(name);
+        dot.setAttribute('aria-label', name);
+        dot.title = name;
+        dot.addEventListener('click', function (e) { e.stopPropagation(); });
+      } else {
+        dot = document.createElement('i');
+      }
+      var fill = document.createElement('i');
+      fill.style.background = hex;
+      dot.appendChild(fill);
       row.appendChild(dot);
     });
     return row;
@@ -294,7 +311,7 @@
       el.textContent = 'المقاس: ' + rec.size;
       frag.appendChild(el);
     }
-    var dots = colorRow(rec.colors, 'pcolors');
+    var dots = colorRow(rec, 'pcolors');
     if (dots) frag.appendChild(dots);
     if (rec.desc) {
       el = document.createElement('p');
@@ -334,7 +351,8 @@
       if (after) { meta.insertBefore(p, after.nextSibling); after = p; }
       else { meta.insertBefore(p, meta.firstChild); after = p; }
     }
-    var dots = colorRow(rec.colors, 'ccolors');
+    var tile = card.querySelector('a.tile[href]');
+    var dots = colorRow(rec, 'ccolors', tile ? tile.getAttribute('href') : '');
     if (dots) {
       if (after) meta.insertBefore(dots, after.nextSibling);
       else meta.insertBefore(dots, meta.firstChild);

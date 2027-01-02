@@ -102,7 +102,7 @@
 
   /* a photo only takes a colour when it is genuinely that colour */
   var COLOR_TOLERANCE = 120;
-  var COLOR_NEAR = 12;          /* two photos this close: the earlier one wins */
+  var COLOR_NEAR = 55;          /* a photo this close to the closest one still wins if it comes earlier (his cover shot) */
 
   function make(tag, cls, text) {
     var el = document.createElement(tag);
@@ -368,9 +368,10 @@
             if (chipPhoto[i] >= 0) show(chipPhoto[i]);
           });
           row.appendChild(chip);
-          chipEls.push({ chip: chip, sq: sq, target: hexRgb(c.hex), photo: -1 });
+          chipEls.push({ chip: chip, sq: sq, target: hexRgb(c.hex), photo: -1, name: c.name || '' });
         });
-        selectColor(0);
+        var openAt = wantedChip();
+        selectColor(openAt);
 
         /* the photo that actually shows each colour: read every photo's own
            colour, then give each chip the nearest one */
@@ -404,8 +405,23 @@
             });
             /* the page opens on the colour it says is selected: the big photo
                must be that colour, never a bag of another one */
-            if (chipEls[0] && chipEls[0].photo >= 0) show(chipEls[0].photo);
+            if (chipEls[openAt] && chipEls[openAt].photo >= 0) show(chipEls[openAt].photo);
           }).catch(function () {});
+        }
+
+        /* ?color=رمادي : the chip the card sent us to */
+        function en(v) { return COLOR_EN[norm(v)] || ''; }
+
+        function wantedChip() {
+          var want = norm(qs('color'));
+          if (!want) return 0;
+          for (var i = 0; i < chipEls.length; i++) {
+            var n = chipEls[i].name;
+            if (!n) continue;
+            if (norm(n) === want) return i;
+            if (en(n) && en(n) === want) return i;      /* وصلنا اللون بالإنجليزي */
+          }
+          return 0;
         }
 
         function selectColor(i) {
