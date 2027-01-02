@@ -183,7 +183,7 @@ selected/                 ← «موديلات مختارة» (فولدر لوح
 
 - `index.html`, `shop.html`, `brand.html`, `about.html`, `contact.html`
 - `category/` — صفحة لكل قسم: `backpack.html`, `school.html`, `laptop.html`, `handbag.html`
-- `bag-01.html` … `bag-04.html` و `model-*.html` — صفحة لكل موديل
+- `bag-02.html` و `bag-04.html` و `model-*.html` — صفحة لكل موديل
 - `offline.html`, `manifest.webmanifest`, `sw.js`, `robots.txt`, `.nojekyll`
 - `assets/` — التصميم والسكربتات والخطوط وصور الموقع (`assets/img/`)
 - `icons/` — أيقونات التطبيق

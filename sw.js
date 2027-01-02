@@ -1,5 +1,5 @@
 /* MG BAGS preview - service worker (same-origin only, versioned caches) */
-var VERSION = 'mg-v11';
+var VERSION = 'mg-v12';
 var BASE = self.registration.scope;   // works at any path (repo subpath or domain root)
 var CORE_CACHE = 'mg-core-' + VERSION;
 var IMG_CACHE = 'mg-img-' + VERSION;
@@ -15,17 +15,7 @@ var CORE = [
   "/about.html",
   "/contact.html",
   "/model-2000.html",
-  "/model-20010.html",
-  "/model-20011.html",
-  "/model-20012.html",
-  "/model-20013.html",
-  "/model-20014.html",
-  "/model-20015.html",
   "/model-2003.html",
-  "/model-2006.html",
-  "/model-2007.html",
-  "/model-2008.html",
-  "/model-2009.html",
   "/model-3000.html",
   "/model-cat-7.html",
   "/model-cat1-b.html",
@@ -33,19 +23,17 @@ var CORE = [
   "/model-lat-5.html",
   "/model-pro-2005.html",
   "/model-protect-20015.html",
-  "/bag-01.html",
   "/bag-02.html",
-  "/bag-03.html",
   "/bag-04.html",
   "/assets/site.css?v=19ca2d91-gal1",
-  "/assets/site.js?v=15a56605-bag1",
+  "/assets/site.js?v=15a56605-clean1",
   "/assets/brands.js?v=6",
   "/assets/categories.js?v=3",
   "/assets/bannermarks.js?v=4",
   "/assets/typefilter.js?v=5",
   "/assets/products.js?v=7974b427",
   "/assets/media.js?v=3",
-  "/assets/catalog.js?v=1",
+  "/assets/catalog.js?v=2",
   "/assets/seo.js?v=2",
   "/assets/img/logo-arctic.webp",
   "/assets/img/logo-coolbell.webp",
