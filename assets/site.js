@@ -407,15 +407,23 @@
   }
 
   /* the photo a pointer this far across the card shows */
-  function cardZone(count, ratio) {
-    if (count === 2) return 1;
-    if (count === 3) return ratio < 0.5 ? 1 : 2;
-    if (count === 4) return ratio < 1 / 3 ? 1 : ratio < 2 / 3 ? 2 : 3;
-    /* a product uploaded to the repo folder has 9-22 photos: the pointer walks the
-       whole strip, one photo per slice of the card. It used to sit on the first
-       photo and never move, because only 2-4 photos were handled. */
-    var i = Math.floor(ratio * count);
-    return Math.max(0, Math.min(count - 1, i));
+  /* How many photos the pointer can reach across one card: one stop per ~70px of
+     card width, never more stops than photos. A 14 or 22 photo product therefore
+     has four calm stops instead of one per photo, and a 2 photo product has two. */
+  function cardStops(count, width) {
+    var byWidth = Math.round((width || 280) / 70);
+    return Math.max(2, Math.min(count, byWidth));
+  }
+
+  /* the photo shown at a stop; the stops are spread over the whole strip so the
+     pointer walks the product from the cover to the last shot */
+  function cardIndex(count, steps, ratio) {
+    if (count < 2) return 0;
+    if (steps < 2) steps = 2;
+    var stop = Math.floor(ratio * steps);
+    if (stop < 0) stop = 0;
+    if (stop > steps - 1) stop = steps - 1;
+    return Math.round(stop * (count - 1) / (steps - 1));
   }
 
   function cardGallery(tile) {
@@ -446,17 +454,23 @@
     });
     tile.insertBefore(track, tile.firstChild);
     tile.classList.add('has-track');
-    gallery = { track: track, count: sources.length, index: 0 };
+    var imgs = [].slice.call(track.querySelectorAll('img'));
+    if (imgs.length) imgs[0].classList.add('on');
+    gallery = { track: track, imgs: imgs, count: sources.length, index: 0 };
     cardTiles.set(tile, gallery);
     return gallery;
   }
 
+  /* one photo at a time: the card fades from one complete photo to the next, so a
+     card never shows half of two photos or a white gap while it changes */
   function cardShow(gallery, index) {
     if (!gallery) return;
     index = Math.max(0, Math.min(gallery.count - 1, index));
     if (index === gallery.index) return;
     gallery.index = index;
-    gallery.track.style.transform = 'translate3d(' + (-index * 100) + '%, 0, 0)';
+    for (var i = 0; i < gallery.imgs.length; i++) {
+      gallery.imgs[i].classList.toggle('on', i === index);
+    }
   }
 
   function cardTileOf(target) {
@@ -471,7 +485,8 @@
     if (!gallery) return;
     var rect = tile.getBoundingClientRect();
     if (!rect.width) return;
-    cardShow(gallery, cardZone(gallery.count, (event.clientX - rect.left) / rect.width));
+    var ratio = (event.clientX - rect.left) / rect.width;
+    cardShow(gallery, cardIndex(gallery.count, cardStops(gallery.count, rect.width), ratio));
   }
 
   document.addEventListener('pointerover', cardFollow, true);

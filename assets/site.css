@@ -365,11 +365,15 @@ body.mnav .burger i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
 @media (max-width:900px){ .mth button img{width:56px;height:56px} }
 
 /* Multi-photo cards: the pointer picks a photo and the strip slides over to it. */
-.card .tile-track{
-  position:absolute;inset:0;display:flex;direction:ltr;height:100%;
-  will-change:transform;transition:transform .55s cubic-bezier(.22,.61,.36,1);
+/* Multi-photo cards: every photo sits in the same frame and the card fades from
+   one complete photo to the next. A sliding strip showed half of two photos and
+   a white gap inside the card while it moved. */
+.card .tile-track{position:absolute;inset:0;direction:ltr;height:100%}
+.card .tile-track img{
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;
+  opacity:0;transition:opacity .45s var(--ease);
 }
-.card .tile-track img{flex:0 0 100%;width:100%;height:100%;max-width:none;object-fit:cover}
+.card .tile-track img.on{opacity:1}
 /* before the strip exists a card shows one photo, whole, on every screen size */
 .card .tile > img ~ img{display:none}
 
