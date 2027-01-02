@@ -250,8 +250,42 @@
     });
   }
 
-  /* which product was touched by the newest commits — that is "وصل حديثًا" order */
+  /* "وصل حديثًا" order. data/newest.json is written by the GitHub Actions job
+     (.github/workflows/newest.yml) on every push: a newest-first list of product
+     folders, so the page makes no GitHub API call at all. Only when the file is
+     missing do we fall back to asking the API from the browser. */
+  var NEWEST_URL = 'data/newest.json';
+
+  function rankFromFile() {
+    return fetch(NEWEST_URL + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var order = (data && data.order) || [];
+        if (!order.length) throw new Error('empty');
+        var rank = {}, i;
+        for (i = 0; i < order.length; i++) {
+          if (rank[order[i]] === undefined) rank[order[i]] = i;
+        }
+        return rank;
+      });
+  }
+
   function readRank(list) {
+    if (!list.length) return Promise.resolve({});
+    return rankFromFile().then(function (rank) {
+      /* a product the file does not know yet (uploaded after the file was
+         written) means the file is stale: use the API for the whole list */
+      for (var i = 0; i < list.length; i++) {
+        if (rank[list[i].dir] === undefined) return readRankApi(list);
+      }
+      return rank;
+    }).catch(function () { return readRankApi(list); });
+  }
+
+  function readRankApi(list) {
     var rank = {};
     var left = list.length;
     if (!left) return Promise.resolve(rank);

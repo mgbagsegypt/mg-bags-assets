@@ -405,7 +405,11 @@
     if (count === 2) return 1;
     if (count === 3) return ratio < 0.5 ? 1 : 2;
     if (count === 4) return ratio < 1 / 3 ? 1 : ratio < 2 / 3 ? 2 : 3;
-    return 0;
+    /* a product uploaded to the repo folder has 9-22 photos: the pointer walks the
+       whole strip, one photo per slice of the card. It used to sit on the first
+       photo and never move, because only 2-4 photos were handled. */
+    var i = Math.floor(ratio * count);
+    return Math.max(0, Math.min(count - 1, i));
   }
 
   function cardGallery(tile) {
@@ -435,6 +439,7 @@
       if (img.parentNode && img.parentNode !== track) img.parentNode.removeChild(img);
     });
     tile.insertBefore(track, tile.firstChild);
+    tile.classList.add('has-track');
     gallery = { track: track, count: sources.length, index: 0 };
     cardTiles.set(tile, gallery);
     return gallery;
