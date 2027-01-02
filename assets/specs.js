@@ -198,8 +198,9 @@
       .toLowerCase();
   }
 
-  /* «رمادي - أسود -فوشيا - بيج» -> four colours. A hex code is used as it is. */
-  function parseColors(v) {
+  /* «رمادي - أسود -فوشيا - بيج» -> four colours, each with the name he typed.
+     A hex code is used as it is. */
+  function parseColorList(v) {
     var out = [], seen = {};
     String(v == null ? '' : v)
       .split(/[\-\u2013\u2014,\u060C\/|\n]+/)
@@ -207,20 +208,24 @@
         var whole = cnorm(chunk);
         if (!whole) return;
         var hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(whole) ? whole : null;
-        if (hex) { push(hex); return; }
-        if (COLOR_HEX[whole]) { push(COLOR_HEX[whole]); return; }
+        if (hex) { push(hex, whole); return; }
+        if (COLOR_HEX[whole]) { push(COLOR_HEX[whole], whole); return; }
         /* «أسود رمادي»: أكتر من لون في نفس القطعة */
         whole.split(' ').forEach(function (word) {
           if (!word) return;
-          push(COLOR_HEX[word] || COLOR_NONE);
+          push(COLOR_HEX[word] || COLOR_NONE, word);
         });
       });
-    function push(hex) {
+    function push(hex, name) {
       if (seen[hex]) return;
       seen[hex] = 1;
-      out.push(hex);
+      out.push({ hex: hex, name: name || '' });
     }
     return out.slice(0, 8);
+  }
+
+  function parseColors(v) {
+    return parseColorList(v).map(function (c) { return c.hex; });
   }
 
   function colorRow(colors, cls) {
@@ -250,6 +255,7 @@
         desc: block(cell(row, c.map.desc)),
         brand: line(cell(row, c.map.brand)),
         cat: line(cell(row, c.map.cat)),
+        colorList: parseColorList(cell(row, c.map.colors)),
         colors: parseColors(cell(row, c.map.colors))
       };
       if (!rec.name && !rec.size && !rec.desc) continue;   /* صف فاضي */
