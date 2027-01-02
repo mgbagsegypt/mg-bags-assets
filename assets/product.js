@@ -69,14 +69,16 @@
           var ctx = c.getContext('2d');
           ctx.drawImage(im, 0, 0, n, n);
           var d = ctx.getImageData(0, 0, n, n).data;
-          var r = 0, g = 0, b = 0, k = 0;
+          var r = 0, g = 0, b = 0, k = 0, white = 0, all = 0;
           for (var i = 0; i < d.length; i += 4) {
             var R = d[i], G = d[i + 1], B = d[i + 2], A = d[i + 3];
-            if (A < 128) continue;
-            if (R > 235 && G > 235 && B > 235) continue;   /* the white studio background */
+            all++;
+            if (A < 128 || (R > 235 && G > 235 && B > 235)) { white++; continue; }   /* the white studio background */
             r += R; g += G; b += B; k++;
           }
-          resolve(k ? [r / k, g / k, b / k] : null);
+          /* white: how much of the frame is background — a photo with some white
+             is the whole bag on its white studio; none means a close-up crop */
+          resolve(k ? { c: [r / k, g / k, b / k], w: all ? white / all : 0 } : null);
         } catch (e) { resolve(null); }        /* a canvas it may not read */
       };
       im.onerror = function () { resolve(null); };
@@ -385,14 +387,23 @@
               var best = -1, bestD = 1e9;
               doms.forEach(function (d, k) {
                 if (!d) return;
-                var v = dist(d, el.target);
+                var v = dist(d.c, el.target);
                 if (v < bestD) { bestD = v; best = k; }
               });
               if (best < 0 || bestD > COLOR_TOLERANCE) return;      /* not really that colour */
-              /* the earlier photo wins when it is just as close */
-              for (var k = 0; k < best; k++) {
-                if (doms[k] && dist(doms[k], el.target) <= bestD + COLOR_NEAR) { best = k; break; }
+              /* the earliest photo of that colour wins, and a whole-bag studio
+                 shot beats a close-up crop of the same colour */
+              var pick = -1, loose = -1;
+              for (var k = 0; k < doms.length; k++) {
+                var d = doms[k];
+                if (!d) continue;
+                if (dist(d.c, el.target) > bestD + COLOR_NEAR) continue;
+                if (loose < 0) loose = k;
+                if (d.w >= 0.15) { pick = k; break; }
               }
+              if (pick < 0) pick = loose;
+              if (pick < 0) return;
+              best = pick;
               el.photo = best;
               chipPhoto[i] = best;
               el.chip.classList.add('has-photo');
