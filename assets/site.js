@@ -28,11 +28,15 @@
     if (t.closest('.nav a')) document.body.classList.remove('mnav');
   }, false);
 
-  /* scroll reveal */
-  var els = [].slice.call(document.querySelectorAll('.rv'));
-  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    els.forEach(function (el) { el.classList.add('in'); });
-  } else {
+  /* scroll reveal. A page that draws its own content after boot (product.html)
+     calls window.MG_REVEAL on what it added, otherwise .rv stays invisible. */
+  function reveal(root) {
+    var els = [].slice.call((root || document).querySelectorAll('.rv'));
+    if (!els.length) return;
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
@@ -40,6 +44,8 @@
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
     els.forEach(function (el) { io.observe(el); });
   }
+  window.MG_REVEAL = reveal;
+  reveal();
 
   /* gallery: a thumbnail swaps the main photo; the photo opens the lightbox */
   function lbPhotos(box) {

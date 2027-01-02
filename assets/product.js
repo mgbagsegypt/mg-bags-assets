@@ -113,6 +113,9 @@
     /* the swipe gallery, the peeking neighbour and the thumbnails are built by
        assets/site.js; it ran before this markup existed, so ask it again */
     if (typeof window.MG_GALLERY_BUILD === 'function') window.MG_GALLERY_BUILD(pd);
+    /* .rv starts invisible until site.js observes it: it scanned the page before
+       this markup existed, so show what was just added */
+    if (typeof window.MG_REVEAL === 'function') window.MG_REVEAL(box);
 
     var h1 = document.getElementById('ph1');
     if (h1) h1.textContent = code;
