@@ -106,6 +106,17 @@ CAT-7 شنطة ظهر
 القائمة بتتقرأ من GitHub API وبتتخزن في المتصفح 10 دقايق، فالتحديث ممكن ياخد لحد ~10 دقايق
 بعد الرفع (عمل reload بعدها كفاية). لو GitHub بطيء أو رفض الطلبات، الموقع بيفضل شغال زي ما هو.
 
+## الاسم والمقاس والوصف — `data/products.csv`
+
+اسم الشنطة ومقاسها ووصفها بيتكتبوا في ملف واحد: `data/products.csv` (ملف زي شيت إكسل، مش صور).
+
+- عمود **الكود** لازم يطابق أول كلمة في اسم فولدر المنتج (`2006` أو `CAT-7` أو `BAG-02`).
+- **المقاس** بيظهر سطر صغير تحت اسم المنتج على الكارت، وكذلك في صفحة الموديل.
+- **الاسم** و**الوصف** بيظهروا في صفحة الموديل.
+- خلية فاضية = الحاجة دي مش بتظهر. لو الملف فاضي أو مش موجود، الموقع زي ما هو بالظبط.
+
+الشرح كامل في [`data/README.md`](data/README.md).
+
 ## البراندات
 
 | البراند | الفولدر |
@@ -187,6 +198,7 @@ selected/                 ← «موديلات مختارة» (فولدر لوح
 - `offline.html`, `manifest.webmanifest`, `sw.js`, `robots.txt`, `.nojekyll`
 - `assets/` — التصميم والسكربتات والخطوط وصور الموقع (`assets/img/`)
 - `icons/` — أيقونات التطبيق
+- `data/` — بيانات المنتجات: `products.csv` (الملف الوحيد اللي بتعدّله بنفسك) و`README.md`.
 
 لو واحد منهم اتنقل أو اتغير اسمه، الصفحة اللي بتشاور عليه بتضرب 404.
 
@@ -267,6 +279,18 @@ Not needed normally. To override the name or the category, put `info.json` next 
 The list is read from the public GitHub API and cached in the browser for 10 minutes, so a fresh
 upload can take up to ~10 minutes to appear. If GitHub's API is slow or rate-limited the site keeps
 showing what it already has; it never breaks.
+
+## Name, size and description — `data/products.csv`
+
+The bag's name, size and description live in one file: `data/products.csv` (a spreadsheet-style
+file, not photos).
+
+- The **code** column must match the first word of the product folder (`2006`, `CAT-7`, `BAG-02`).
+- The **size** shows as a small line under the product name on the card, and on the model page.
+- The **name** and **description** show on the model page.
+- An empty cell means that piece is not shown. A missing or empty file leaves the site exactly as it is.
+
+Full instructions in [`data/README.md`](data/README.md).
 
 ## The homepage images — `media/` and `selected/`
 
