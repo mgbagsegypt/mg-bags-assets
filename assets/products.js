@@ -26,7 +26,7 @@
   var COMMITS_URL = API + '/commits?path=brands&per_page=15';
   var WA = '201065566466';
   var ORDER_PREFIX = 'عايز أطلب ';
-  var CACHE_KEY = 'mg-products-v4';
+  var CACHE_KEY = 'mg-products-v5';
   var TTL = 10 * 60 * 1000;          /* 10 minutes */
   var MAX_COMMITS = 10;              /* how far back we look for "newest" */
   var IMG = /\.(jpe?g|png|webp|avif)$/i;
