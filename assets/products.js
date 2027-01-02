@@ -26,7 +26,7 @@
   var COMMITS_URL = API + '/commits?path=brands&per_page=15';
   var WA = '201065566466';
   var ORDER_PREFIX = 'عايز أطلب ';
-  var CACHE_KEY = 'mg-products-v3';
+  var CACHE_KEY = 'mg-products-v4';
   var TTL = 10 * 60 * 1000;          /* 10 minutes */
   var MAX_COMMITS = 10;              /* how far back we look for "newest" */
   var IMG = /\.(jpe?g|png|webp|avif)$/i;
@@ -397,14 +397,21 @@
       cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     } catch (e) { cached = null; }
     var fresh = cached && cached.at && (Date.now() - cached.at) < TTL && cached.list;
-    if (fresh) return Promise.resolve(cached.list);
+    if (fresh) {
+      /* the brand sheets are remembered with the list, so a page served from the
+         cache still hands them to specs.js */
+      if (cached.sheets && cached.sheets.length) { brandSheets = cached.sheets; notifySheets(); }
+      return Promise.resolve(cached.list);
+    }
     return readTree()
       .then(readInfo)
       .then(function (list) {
         notifySheets();
         return readRank(list).then(function (rank) {
           list.forEach(function (p) { p.rank = rank[p.dir]; });
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: list, sheets: brandSheets }));
+          } catch (e) {}
           return list;
         });
       })

@@ -1,9 +1,11 @@
 {
- "generated_at": "2027-01-02T18:17:34.309Z",
- "commit": "a4cb460fad86e5b05383424ff531ee960bf52e40",
- "commits_scanned": 2,
- "products": 9,
+ "generated_at": "2027-01-02T18:40:30.331Z",
+ "commit": "a67d858f7e7e48deb8b551d558462ed46094ef35",
+ "commits_scanned": 3,
+ "products": 11,
  "order": [
+  "brands/noor-bags/شنطة ظهر/NOOR 501 شنطة ظهر",
+  "brands/noor-bags/شنطة لاب توب/NOOR 502 شنطة لاب توب",
   "brands/lenz/شنطة ظهر/N300 شنطة ظهر لينز",
   "brands/lenz/شنطة ظهر/N303 شنطة ظهر لينز",
   "brands/lenz/شنطة لاب توب/101-14 شنطة لاب توب لينز",
