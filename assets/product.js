@@ -377,7 +377,7 @@
         matchChips();
 
         function matchChips() {
-          if (list.length < 2) return;             /* one colour: the chips only select */
+          if (!list.length) return;                /* no colours: nothing to match */
           Promise.all(photos.map(dominant)).then(function (doms) {
             chipEls.forEach(function (el, i) {
               if (!el.target) return;
@@ -402,6 +402,9 @@
               im.loading = 'lazy';
               el.sq.appendChild(im);
             });
+            /* the page opens on the colour it says is selected: the big photo
+               must be that colour, never a bag of another one */
+            if (chipEls[0] && chipEls[0].photo >= 0) show(chipEls[0].photo);
           }).catch(function () {});
         }
 
