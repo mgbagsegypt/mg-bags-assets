@@ -106,11 +106,40 @@
     return c ? c.ar : 'منتجات أخرى';
   }
 
-  /* "2006 شنطة لابتوب لينز رمادي" -> code 2006, name شنطة لابتوب لينز رمادي */
-  function parseFolder(folder) {
+  /* the ways a folder may start with the brand's own name */
+  function brandWords(slug) {
+    var label = brandLabel(slug);
+    var ar = (window.MG_BRAND_AR || {})[slug];
+    var out = [];
+    [label, String(label || '').split(' ')[0], String(slug || '').replace(/-/g, ' '),
+     String(slug || '').split('-')[0], ar].forEach(function (v) {
+      var n = norm(v);
+      if (n && out.indexOf(n) < 0) out.push(n);
+    });
+    return out;
+  }
+
+  /* "2006 شنطة لابتوب لينز"      -> code 2006
+     "LENZ 101-14 شنطة لاب توب"   -> code 101-14   (brand word first)
+     "Golden Wolf 2006 شنطة ظهر"  -> code 2006     (brand label of two words)
+     A leading brand word is only skipped when the token after it looks like a
+     code (it has a digit), so a model whose code is the brand name keeps it. */
+  function parseFolder(folder, brand) {
     var parts = String(folder || '').trim().split(/\s+/);
-    var code = (parts.shift() || '').toUpperCase();
-    return { code: code, name: parts.join(' ').trim() };
+    var skip = 0;
+    if (brand) {
+      var words = brandWords(brand), i, j;
+      for (i = 0; i < words.length; i++) {
+        var w = words[i].split(' ').filter(Boolean);
+        if (!w.length || parts.length <= w.length) continue;
+        if (!/\d/.test(parts[w.length] || '')) continue;   /* not a code next */
+        var hit = true;
+        for (j = 0; j < w.length; j++) if (norm(parts[j]) !== w[j]) { hit = false; break; }
+        if (hit && w.length > skip) skip = w.length;
+      }
+    }
+    var code = (parts[skip] || '').toUpperCase();
+    return { code: code, name: parts.slice(skip + 1).join(' ').trim() };
   }
 
   function prettySlug(slug) {
@@ -171,14 +200,21 @@
 
   /* ---- read the repo ---------------------------------------------------- */
 
+  var brandSheets = [];      /* brands/<brand>/products.csv found in the tree */
+
   function readTree() {
     return getJSON(TREE_URL).then(function (data) {
       var tree = (data && data.tree) || [];
       var byDir = {};
+      brandSheets = [];
       tree.forEach(function (e) {
         if (!e || e.type !== 'blob') return;
         var path = e.path || '';
         var parts = path.split('/');
+        if (parts[0] === 'brands' && parts.length === 3 && /^products\.csv$/i.test(parts[2])) {
+          brandSheets.push(path);        /* his own sheet inside the brand folder */
+          return;
+        }
         if (parts[0] !== 'brands' || parts.length < 4) return;
         var brand = parts[1];
         var rest = parts.slice(2, -1);            /* folders between the brand and the file */
@@ -216,7 +252,7 @@
         var p = byDir[dir];
         if (!p.photos.length) return;             /* a folder with no photos is not a product yet */
         p.photos = orderPhotos(p.photos);
-        var parsed = parseFolder(p.folder);
+        var parsed = parseFolder(p.folder, p.brand);
         p.code = parsed.code;
         p.name = parsed.name;
         p.category = catOf(p.catFolder) || '';
@@ -276,10 +312,11 @@
   function readRank(list) {
     if (!list.length) return Promise.resolve({});
     return rankFromFile().then(function (rank) {
-      /* a product the file does not know yet (uploaded after the file was
-         written) means the file is stale: use the API for the whole list */
+      /* a product the file does not know was uploaded after it was written, so it
+         is the newest thing on the site: -1 puts it at the top of وصل حديثًا
+         without waiting for anything to regenerate the file */
       for (var i = 0; i < list.length; i++) {
-        if (rank[list[i].dir] === undefined) return readRankApi(list);
+        if (rank[list[i].dir] === undefined) rank[list[i].dir] = -1;
       }
       return rank;
     }).catch(function () { return readRankApi(list); });
@@ -312,6 +349,48 @@
     }).catch(function () { return rank; });
   }
 
+  function notifySheets() {
+    if (brandSheets.length && typeof window.MG_SPECS_ADD === 'function') {
+      window.MG_SPECS_ADD(brandSheets);
+    }
+  }
+
+  /* a brand folder with no line in brands.js still gets its tile in the grid and
+     its item in the header menu */
+  function addMissingBrands(list) {
+    var known = {}, extra = {};
+    (window.MG_BRANDS || []).forEach(function (b) { known[b.brand] = 1; });
+    (window.MG_CATALOG || []).forEach(function (it) { known[it.brand] = 1; });
+    (list || []).forEach(function (p) { if (!known[p.brand]) extra[p.brand] = 1; });
+    var slugs = Object.keys(extra).sort();
+    if (!slugs.length) return;
+    var sub = document.querySelector('#brandsub .sub');
+    var grid = document.querySelector('.bgrid');
+    slugs.forEach(function (slug) {
+      var label = prettySlug(slug);
+      if (sub) {
+        var a = document.createElement('a');
+        a.setAttribute('role', 'menuitem');
+        a.href = 'brand.html?brand=' + slug;
+        a.textContent = label;
+        sub.appendChild(a);
+      }
+      if (grid) {
+        var t = document.createElement('a');
+        t.className = 'bcard rv in';
+        t.href = 'brand.html?brand=' + slug;
+        var w = document.createElement('b');
+        w.className = 'wordmark';
+        w.textContent = label;
+        t.appendChild(w);
+        var sp = document.createElement('span');
+        sp.textContent = label;
+        t.appendChild(sp);
+        grid.appendChild(t);
+      }
+    });
+  }
+
   function load() {
     var cached = null;
     try {
@@ -322,6 +401,7 @@
     return readTree()
       .then(readInfo)
       .then(function (list) {
+        notifySheets();
         return readRank(list).then(function (rank) {
           list.forEach(function (p) { p.rank = rank[p.dir]; });
           try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
@@ -853,6 +933,7 @@
 
   function draw(list) {
     if (!list || !list.length) list = [];
+    addMissingBrands(list);
     wireBrandTiles(list);
     wireCategories(list);
     if (document.getElementById('brandview')) drawBrandPage(list);

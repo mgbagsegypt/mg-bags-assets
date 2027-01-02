@@ -314,8 +314,8 @@
     }
     if (!code) return;
     var rec = get(code);
-    card.setAttribute('data-spec', '1');
     if (!rec) return;
+    card.setAttribute('data-spec', '1');
     var meta = card.querySelector('.cmeta');
     if (!meta) return;
     var t = meta.querySelector('.ctitle');
@@ -354,6 +354,32 @@
   }
 
   /* ---- تحميل الملف ------------------------------------------------------ */
+
+  /* the sheet he drops inside a brand folder (brands/<brand>/products.csv) is
+     read too. data/products.csv wins when both have the same code. products.js
+     finds the files in the repo tree and calls this. */
+  function addSheets(urls) {
+    if (!urls || !urls.length) return Promise.resolve(0);
+    return Promise.all(urls.map(function (u) {
+      return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / TTL), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (txt) { return txt ? build(parseCSV(txt)) : {}; })
+        .catch(function () { return {}; });
+    })).then(function (maps) {
+      if (!MAP) MAP = {};
+      var added = 0;
+      maps.forEach(function (m) {
+        Object.keys(m || {}).forEach(function (k) {
+          if (MAP[k]) return;                 /* data/products.csv wins */
+          MAP[k] = m[k];
+          added++;
+        });
+      });
+      if (added) fillAll();
+      return added;
+    });
+  }
+  window.MG_SPECS_ADD = addSheets;
 
   function url() {
     var t = Math.floor(Date.now() / TTL);      /* رقم بيتغير كل 10 دقايق: كاش معقول وملف طازة */
