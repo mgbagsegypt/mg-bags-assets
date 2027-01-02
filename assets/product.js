@@ -51,6 +51,59 @@
     return String(v || '').toLowerCase().replace(/[\s_\-.()]/g, '');
   }
 
+  /* ---- the colour a photo actually shows --------------------------------
+     His photos are not named after colours, so the colour is read off the
+     picture: a small canvas, the near-white background ignored, the rest
+     averaged. The numbers match what the same files give outside the browser. */
+  var dominantCache = {};
+
+  function dominant(src) {
+    if (dominantCache[src]) return dominantCache[src];
+    dominantCache[src] = new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var n = 32;
+          var c = document.createElement('canvas');
+          c.width = n; c.height = n;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(im, 0, 0, n, n);
+          var d = ctx.getImageData(0, 0, n, n).data;
+          var r = 0, g = 0, b = 0, k = 0;
+          for (var i = 0; i < d.length; i += 4) {
+            var R = d[i], G = d[i + 1], B = d[i + 2], A = d[i + 3];
+            if (A < 128) continue;
+            if (R > 235 && G > 235 && B > 235) continue;   /* the white studio background */
+            r += R; g += G; b += B; k++;
+          }
+          resolve(k ? [r / k, g / k, b / k] : null);
+        } catch (e) { resolve(null); }        /* a canvas it may not read */
+      };
+      im.onerror = function () { resolve(null); };
+      im.src = src;
+    });
+    return dominantCache[src];
+  }
+
+  function hexRgb(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return null;
+    var v = parseInt(h, 16);
+    if (isNaN(v)) return null;
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+
+  function dist(a, b) {
+    if (!a || !b) return 1e9;
+    var dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
+    return Math.sqrt(dr * dr + dg * dg + db * db);
+  }
+
+  /* a photo only takes a colour when it is genuinely that colour */
+  var COLOR_TOLERANCE = 120;
+  var COLOR_NEAR = 12;          /* two photos this close: the earlier one wins */
+
   function make(tag, cls, text) {
     var el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -289,6 +342,8 @@
       /* the chips: the bag in that colour when we have a photo of it, the
          colour itself when we do not, and the name under it either way */
       var chosen = -1;
+      var chipEls = [];
+      var chipPhoto = [];
       if (list.length) {
         colorsBox.hidden = false;
         var label = make('p', 'pp-colorlabel');
@@ -299,32 +354,56 @@
         var row = make('div', 'pp-colorrow');
         colorsBox.appendChild(row);
         list.forEach(function (c, i) {
-          var photoI = photoForColor(c);
           var chip = make('button', 'pp-chip');
           chip.type = 'button';
           chip.setAttribute('data-color', c.name || c.hex);
           var sq = make('span', 'pp-chipsq');
-          if (photoI >= 0) {
-            var im = document.createElement('img');
-            im.src = photos[photoI];
-            im.alt = c.name || '';
-            im.loading = 'lazy';
-            sq.appendChild(im);
-            chip.className = 'pp-chip has-photo';
-          } else {
-            var fill = make('span', 'pp-chipfill');
-            fill.style.background = c.hex;
-            sq.appendChild(fill);
-          }
+          var fill = make('span', 'pp-chipfill');
+          fill.style.background = c.hex;
+          sq.appendChild(fill);
           chip.appendChild(sq);
           chip.appendChild(make('small', 'pp-chipname', c.name || ''));
           chip.addEventListener('click', function () {
             selectColor(i);
-            if (photoI >= 0) show(photoI);
+            if (chipPhoto[i] >= 0) show(chipPhoto[i]);
           });
           row.appendChild(chip);
+          chipEls.push({ chip: chip, sq: sq, target: hexRgb(c.hex), photo: -1 });
         });
         selectColor(0);
+
+        /* the photo that actually shows each colour: read every photo's own
+           colour, then give each chip the nearest one */
+        matchChips();
+
+        function matchChips() {
+          if (list.length < 2) return;             /* one colour: the chips only select */
+          Promise.all(photos.map(dominant)).then(function (doms) {
+            chipEls.forEach(function (el, i) {
+              if (!el.target) return;
+              var best = -1, bestD = 1e9;
+              doms.forEach(function (d, k) {
+                if (!d) return;
+                var v = dist(d, el.target);
+                if (v < bestD) { bestD = v; best = k; }
+              });
+              if (best < 0 || bestD > COLOR_TOLERANCE) return;      /* not really that colour */
+              /* the earlier photo wins when it is just as close */
+              for (var k = 0; k < best; k++) {
+                if (doms[k] && dist(doms[k], el.target) <= bestD + COLOR_NEAR) { best = k; break; }
+              }
+              el.photo = best;
+              chipPhoto[i] = best;
+              el.chip.classList.add('has-photo');
+              while (el.sq.firstChild) el.sq.removeChild(el.sq.firstChild);
+              var im = document.createElement('img');
+              im.src = photos[best];
+              im.alt = (el.chip.getAttribute('data-color') || '') + ' — ' + code;
+              im.loading = 'lazy';
+              el.sq.appendChild(im);
+            });
+          }).catch(function () {});
+        }
 
         function selectColor(i) {
           chosen = i;
@@ -389,17 +468,6 @@
         (desc ? '. ' + desc.slice(0, 120) : '') + ' — MG Bags').trim());
 
       drawPairs(p, box);
-    }
-
-    function photoForColor(c) {
-      var name = flat(c.name);
-      var en = flat(COLOR_EN[c.name] || '');
-      for (var i = 0; i < photos.length; i++) {
-        var f = flat(photos[i].split('/').pop());
-        if (name && f.indexOf(name) >= 0) return i;
-        if (en && f.indexOf(en) >= 0) return i;
-      }
-      return -1;
     }
 
     /* wait for the sheet, then fill once */
